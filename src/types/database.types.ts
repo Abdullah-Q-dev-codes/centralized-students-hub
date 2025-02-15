@@ -1,0 +1,20 @@
+
+export interface Student {
+  id: string;
+  full_name: string;
+  roll_number: string;
+  email: string;
+  phone_number: string | null;
+  enrollment_date: string;
+  status: 'active' | 'graduated' | 'withdrawn' | 'suspended';
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Attendance {
+  id: string;
+  student_id: string;
+  date: string;
+  status: 'present' | 'absent' | 'late';
+  created_at: string;
+}

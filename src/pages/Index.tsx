@@ -1,15 +1,78 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Search, GraduationCap, Users, UserPlus } from "lucide-react";
 import { motion } from "framer-motion";
+import { supabase } from "@/integrations/supabase/client";
+import type { Student } from "@/types/database.types";
+import { useQuery } from "@tanstack/react-query";
 
 const Index = () => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [stats, setStats] = useState({
+    totalStudents: 0,
+    newEnrollments: 0,
+    graduationRate: "0%",
+  });
 
-  const stats = [
-    { title: "Total Students", value: "2,856", icon: Users },
-    { title: "New Enrollments", value: "145", icon: UserPlus },
-    { title: "Graduation Rate", value: "94%", icon: GraduationCap },
+  // Fetch recent students
+  const { data: recentStudents, isLoading } = useQuery({
+    queryKey: ['recent-students'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('students')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(3);
+
+      if (error) throw error;
+      return data as Student[];
+    },
+  });
+
+  // Fetch statistics
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        // Get total students
+        const { count: totalStudents } = await supabase
+          .from('students')
+          .select('*', { count: 'exact', head: true });
+
+        // Get new enrollments (last 30 days)
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        const { count: newEnrollments } = await supabase
+          .from('students')
+          .select('*', { count: 'exact', head: true })
+          .gte('enrollment_date', thirtyDaysAgo.toISOString());
+
+        // Get graduation rate
+        const { count: graduatedCount } = await supabase
+          .from('students')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'graduated');
+
+        const graduationRate = totalStudents 
+          ? Math.round((graduatedCount / totalStudents) * 100)
+          : 0;
+
+        setStats({
+          totalStudents: totalStudents || 0,
+          newEnrollments: newEnrollments || 0,
+          graduationRate: `${graduationRate}%`,
+        });
+      } catch (error) {
+        console.error('Error fetching stats:', error);
+      }
+    };
+
+    fetchStats();
+  }, []);
+
+  const statsCards = [
+    { title: "Total Students", value: stats.totalStudents.toLocaleString(), icon: Users },
+    { title: "New Enrollments", value: stats.newEnrollments.toLocaleString(), icon: UserPlus },
+    { title: "Graduation Rate", value: stats.graduationRate, icon: GraduationCap },
   ];
 
   return (
@@ -36,7 +99,7 @@ const Index = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {stats.map((stat) => {
+              {statsCards.map((stat) => {
                 const Icon = stat.icon;
                 return (
                   <motion.div
@@ -67,23 +130,29 @@ const Index = () => {
                 Recent Students
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {[1, 2, 3].map((i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: i * 0.1 }}
-                    className="p-4 border border-gray-100 rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-full bg-gray-200" />
-                      <div>
-                        <p className="font-medium text-gray-900">Student Name</p>
-                        <p className="text-sm text-gray-600">ID: STU-{i}001</p>
+                {isLoading ? (
+                  <p>Loading students...</p>
+                ) : (
+                  recentStudents?.map((student) => (
+                    <motion.div
+                      key={student.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.5 }}
+                      className="p-4 border border-gray-100 rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-600">
+                          {student.full_name.charAt(0)}
+                        </div>
+                        <div>
+                          <p className="font-medium text-gray-900">{student.full_name}</p>
+                          <p className="text-sm text-gray-600">ID: {student.roll_number}</p>
+                        </div>
                       </div>
-                    </div>
-                  </motion.div>
-                ))}
+                    </motion.div>
+                  ))
+                )}
               </div>
             </div>
           </div>
