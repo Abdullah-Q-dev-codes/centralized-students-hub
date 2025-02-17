@@ -7,9 +7,11 @@ import type { Student } from "@/types/database.types";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "@/components/ui/use-toast";
 
 const Index = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [stats, setStats] = useState({
     totalStudents: 0,
@@ -17,17 +19,33 @@ const Index = () => {
     graduationRate: "0%",
   });
 
-  // Fetch recent students
+  // Fetch all students with search
   const { data: recentStudents, isLoading } = useQuery({
-    queryKey: ['recent-students'],
+    queryKey: ['recent-students', searchQuery],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from('students')
         .select('*')
-        .order('created_at', { ascending: false })
-        .limit(3);
+        .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      // Apply search filter if searchQuery exists
+      if (searchQuery) {
+        query = query.ilike('full_name', `%${searchQuery}%`);
+      } else {
+        // If no search, limit to 3 recent students
+        query = query.limit(3);
+      }
+
+      const { data, error } = await query;
+
+      if (error) {
+        toast({
+          title: "Error",
+          description: "Failed to fetch students",
+          variant: "destructive",
+        });
+        throw error;
+      }
       return data as Student[];
     },
   });
@@ -140,11 +158,13 @@ const Index = () => {
 
             <div className="bg-card rounded-xl shadow-sm p-6 border border-border">
               <h2 className="text-xl font-semibold text-foreground mb-4">
-                Recent Students
+                {searchQuery ? "Search Results" : "Recent Students"}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {isLoading ? (
                   <p className="text-muted-foreground">Loading students...</p>
+                ) : recentStudents?.length === 0 ? (
+                  <p className="text-muted-foreground">No students found</p>
                 ) : (
                   recentStudents?.map((student) => (
                     <motion.div
