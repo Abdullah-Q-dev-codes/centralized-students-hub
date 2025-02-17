@@ -100,7 +100,7 @@ const Attendance = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
+    <div className="min-h-screen bg-background">
       <div className="container">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -109,12 +109,12 @@ const Attendance = () => {
         >
           <div className="space-y-8">
             <div>
-              <h1 className="text-3xl font-semibold text-gray-900">Attendance Tracking</h1>
-              <p className="text-gray-500 mt-2">Mark and manage student attendance</p>
+              <h1 className="text-3xl font-semibold text-foreground">Attendance Tracking</h1>
+              <p className="text-muted-foreground mt-2">Mark and manage student attendance</p>
             </div>
 
             <div className="grid gap-8 md:grid-cols-[300px,1fr]">
-              <div className="bg-white p-4 rounded-xl shadow-sm">
+              <div className="bg-card p-4 rounded-xl shadow-sm border border-border">
                 <Calendar
                   mode="single"
                   selected={selectedDate}
@@ -123,19 +123,19 @@ const Attendance = () => {
                 />
               </div>
 
-              <div className="bg-white p-6 rounded-xl shadow-sm">
-                <h2 className="text-xl font-semibold mb-4">
+              <div className="bg-card p-6 rounded-xl shadow-sm border border-border">
+                <h2 className="text-xl font-semibold text-foreground mb-4">
                   Attendance for {format(selectedDate, 'MMMM d, yyyy')}
                 </h2>
                 <div className="space-y-4">
                   {students?.map((student) => (
                     <div
                       key={student.id}
-                      className="flex items-center justify-between p-4 border rounded-lg hover:border-primary/50 transition-colors"
+                      className="flex items-center justify-between p-4 border border-border rounded-lg hover:border-primary/50 transition-colors bg-card/50"
                     >
                       <div>
-                        <p className="font-medium">{student.full_name}</p>
-                        <p className="text-sm text-gray-500">ID: {student.roll_number}</p>
+                        <p className="font-medium text-foreground">{student.full_name}</p>
+                        <p className="text-sm text-muted-foreground">ID: {student.roll_number}</p>
                       </div>
                       <Select
                         value={getAttendanceStatus(student.id)}

@@ -46,18 +46,18 @@ const AddStudent = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
+    <div className="min-h-screen bg-background py-8">
       <div className="container max-w-2xl">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="bg-white rounded-xl shadow-sm p-6"
+          className="bg-card rounded-xl shadow-sm p-6 border border-border"
         >
           <div className="space-y-6">
             <div>
-              <h1 className="text-2xl font-semibold text-gray-900">Add New Student</h1>
-              <p className="text-sm text-gray-500">Enter the student's details below</p>
+              <h1 className="text-2xl font-semibold text-foreground">Add New Student</h1>
+              <p className="text-sm text-muted-foreground">Enter the student's details below</p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
