@@ -14,26 +14,33 @@ export type Database = {
           created_at: string | null
           date: string
           id: string
-          status: string
+          status: Database["public"]["Enums"]["attendance_status"]
           student_id: string | null
         }
         Insert: {
           created_at?: string | null
           date?: string
           id?: string
-          status: string
+          status?: Database["public"]["Enums"]["attendance_status"]
           student_id?: string | null
         }
         Update: {
           created_at?: string | null
           date?: string
           id?: string
-          status?: string
+          status?: Database["public"]["Enums"]["attendance_status"]
           student_id?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "attendance_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_student_attendance"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "students"
@@ -109,6 +116,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
+      attendance_status: "present" | "absent" | "late"
       student_status: "active" | "graduated" | "withdrawn" | "suspended"
       user_role: "student" | "staff"
     }
