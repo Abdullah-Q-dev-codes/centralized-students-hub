@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Edit2 } from "lucide-react";
+import { Edit2, Save } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -8,12 +8,19 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/use-toast";
 import { motion } from "framer-motion";
 
+interface StudentMarks {
+  assignment: number;
+  cia_test: number;
+  regularity: number;
+}
+
 const Marks = () => {
   const { toast } = useToast();
   const [subjectName, setSubjectName] = useState("Subject 1");
   const [isEditingSubject, setIsEditingSubject] = useState(false);
+  const [editedMarks, setEditedMarks] = useState<Record<string, StudentMarks>>({});
 
-  const { data: students, isLoading } = useQuery({
+  const { data: students, isLoading, refetch } = useQuery({
     queryKey: ['students-marks', subjectName],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -34,52 +41,97 @@ const Marks = () => {
         throw error;
       }
 
-      return data.map(student => ({
-        ...student,
-        marks: {
+      const studentsWithMarks = data.map(student => {
+        const marks = {
           assignment: student.subject_marks?.find(m => m.mark_category === 'assignment' && m.subject_name === subjectName)?.marks || 0,
           cia_test: student.subject_marks?.find(m => m.mark_category === 'cia_test' && m.subject_name === subjectName)?.marks || 0,
           regularity: student.subject_marks?.find(m => m.mark_category === 'regularity' && m.subject_name === subjectName)?.marks || 0,
+        };
+        
+        // Initialize edited marks for this student if not already set
+        if (!editedMarks[student.id]) {
+          setEditedMarks(prev => ({
+            ...prev,
+            [student.id]: marks
+          }));
         }
-      }));
+        
+        return {
+          ...student,
+          marks
+        };
+      });
+
+      return studentsWithMarks;
     },
   });
 
-  const updateMark = async (studentId: string, category: 'assignment' | 'cia_test' | 'regularity', value: number) => {
-    const maxMark = category === 'regularity' ? 5 : 10;
-    if (value < 0 || value > maxMark) {
+  const handleMarkChange = (studentId: string, category: keyof StudentMarks, value: string) => {
+    const numValue = value === '' ? 0 : Number(value);
+    setEditedMarks(prev => ({
+      ...prev,
+      [studentId]: {
+        ...prev[studentId],
+        [category]: numValue
+      }
+    }));
+  };
+
+  const saveMarks = async (studentId: string) => {
+    const studentMarks = editedMarks[studentId];
+    if (!studentMarks) return;
+
+    const categories: (keyof StudentMarks)[] = ['assignment', 'cia_test', 'regularity'];
+    const errors = [];
+
+    for (const category of categories) {
+      const value = studentMarks[category];
+      const maxMark = category === 'regularity' ? 5 : 10;
+      
+      if (value < 0 || value > maxMark) {
+        errors.push(`${category}: Marks must be between 0 and ${maxMark}`);
+      }
+    }
+
+    if (errors.length > 0) {
       toast({
-        title: "Invalid Mark",
-        description: `Marks must be between 0 and ${maxMark}`,
+        title: "Invalid Marks",
+        description: errors.join('\n'),
         variant: "destructive",
       });
       return;
     }
 
-    const { error } = await supabase
-      .from('subject_marks')
-      .upsert({
+    // Save all marks for the student
+    try {
+      const updates = categories.map(category => ({
         student_id: studentId,
         subject_name: subjectName,
         mark_category: category,
-        marks: value
-      }, {
-        onConflict: 'student_id,subject_name,mark_category'
-      });
+        marks: studentMarks[category]
+      }));
 
-    if (error) {
+      const { error } = await supabase
+        .from('subject_marks')
+        .upsert(updates, {
+          onConflict: 'student_id,subject_name,mark_category'
+        });
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Marks updated successfully",
+      });
+      
+      refetch(); // Refresh the data
+    } catch (error) {
       toast({
         title: "Error",
         description: "Failed to update marks",
         variant: "destructive",
       });
-      return;
     }
-
-    toast({
-      title: "Success",
-      description: "Marks updated successfully",
-    });
   };
 
   return (
@@ -133,18 +185,19 @@ const Marks = () => {
                       <th className="text-center py-2 px-4">CIA Test (10)</th>
                       <th className="text-center py-2 px-4">Regularity (5)</th>
                       <th className="text-center py-2 px-4">Total (25)</th>
+                      <th className="text-center py-2 px-4">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {isLoading ? (
                       <tr>
-                        <td colSpan={5} className="text-center py-4 text-muted-foreground">
+                        <td colSpan={6} className="text-center py-4 text-muted-foreground">
                           Loading students...
                         </td>
                       </tr>
                     ) : students?.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="text-center py-4 text-muted-foreground">
+                        <td colSpan={6} className="text-center py-4 text-muted-foreground">
                           No students found
                         </td>
                       </tr>
@@ -165,8 +218,8 @@ const Marks = () => {
                           <td className="text-center py-4 px-4">
                             <Input
                               type="number"
-                              value={student.marks.assignment}
-                              onChange={(e) => updateMark(student.id, 'assignment', Number(e.target.value))}
+                              value={editedMarks[student.id]?.assignment ?? student.marks.assignment}
+                              onChange={(e) => handleMarkChange(student.id, 'assignment', e.target.value)}
                               className="w-20 text-center mx-auto"
                               min="0"
                               max="10"
@@ -175,8 +228,8 @@ const Marks = () => {
                           <td className="text-center py-4 px-4">
                             <Input
                               type="number"
-                              value={student.marks.cia_test}
-                              onChange={(e) => updateMark(student.id, 'cia_test', Number(e.target.value))}
+                              value={editedMarks[student.id]?.cia_test ?? student.marks.cia_test}
+                              onChange={(e) => handleMarkChange(student.id, 'cia_test', e.target.value)}
                               className="w-20 text-center mx-auto"
                               min="0"
                               max="10"
@@ -185,15 +238,27 @@ const Marks = () => {
                           <td className="text-center py-4 px-4">
                             <Input
                               type="number"
-                              value={student.marks.regularity}
-                              onChange={(e) => updateMark(student.id, 'regularity', Number(e.target.value))}
+                              value={editedMarks[student.id]?.regularity ?? student.marks.regularity}
+                              onChange={(e) => handleMarkChange(student.id, 'regularity', e.target.value)}
                               className="w-20 text-center mx-auto"
                               min="0"
                               max="5"
                             />
                           </td>
                           <td className="text-center py-4 px-4 font-medium">
-                            {Number(student.marks.assignment) + Number(student.marks.cia_test) + Number(student.marks.regularity)}
+                            {(editedMarks[student.id]?.assignment ?? student.marks.assignment) +
+                              (editedMarks[student.id]?.cia_test ?? student.marks.cia_test) +
+                              (editedMarks[student.id]?.regularity ?? student.marks.regularity)}
+                          </td>
+                          <td className="text-center py-4 px-4">
+                            <Button
+                              size="sm"
+                              onClick={() => saveMarks(student.id)}
+                              className="w-20"
+                            >
+                              <Save className="h-4 w-4 mr-2" />
+                              Save
+                            </Button>
                           </td>
                         </tr>
                       ))
