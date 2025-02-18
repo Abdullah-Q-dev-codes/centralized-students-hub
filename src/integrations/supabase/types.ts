@@ -108,6 +108,41 @@ export type Database = {
         }
         Relationships: []
       }
+      subject_marks: {
+        Row: {
+          created_at: string | null
+          id: string
+          mark_category: Database["public"]["Enums"]["mark_category"]
+          marks: number
+          student_id: string | null
+          subject_name: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          mark_category: Database["public"]["Enums"]["mark_category"]
+          marks: number
+          student_id?: string | null
+          subject_name: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          mark_category?: Database["public"]["Enums"]["mark_category"]
+          marks?: number
+          student_id?: string | null
+          subject_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subject_marks_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -117,6 +152,7 @@ export type Database = {
     }
     Enums: {
       attendance_status: "present" | "absent" | "late"
+      mark_category: "assignment" | "cia_test" | "regularity"
       student_status: "active" | "graduated" | "withdrawn" | "suspended"
       user_role: "student" | "staff"
     }
