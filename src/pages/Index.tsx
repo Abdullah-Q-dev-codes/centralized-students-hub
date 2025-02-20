@@ -19,8 +19,8 @@ const Index = () => {
   });
 
   // Fetch students with search
-  const { data: recentStudents, isLoading } = useQuery({
-    queryKey: ['recent-students', searchQuery],
+  const { data: students, isLoading } = useQuery({
+    queryKey: ['students', searchQuery],
     queryFn: async () => {
       let query = supabase
         .from('students')
@@ -29,8 +29,6 @@ const Index = () => {
 
       if (searchQuery) {
         query = query.ilike('full_name', `%${searchQuery}%`);
-      } else {
-        query = query.limit(3);
       }
 
       const { data, error } = await query;
@@ -81,6 +79,28 @@ const Index = () => {
     { title: "New Enrollments", value: stats.newEnrollments.toLocaleString(), icon: UserPlus },
   ];
 
+  const recentStudents = students?.slice(0, 3);
+  const remainingStudents = students?.slice(3);
+
+  const StudentCard = ({ student }: { student: Student }) => (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+      className="p-4 border border-border rounded-lg hover:border-primary/50 transition-colors cursor-pointer bg-card/50"
+    >
+      <div className="flex items-center gap-3">
+        <div className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-secondary-foreground">
+          {student.full_name.charAt(0)}
+        </div>
+        <div>
+          <p className="font-medium text-foreground">{student.full_name}</p>
+          <p className="text-sm text-muted-foreground">ID: {student.roll_number}</p>
+        </div>
+      </div>
+    </motion.div>
+  );
+
   return (
     <div className="min-h-screen bg-background pb-8">
       <div className="container px-4 py-8">
@@ -88,7 +108,6 @@ const Index = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="h-full"
         >
           <div className="flex flex-col gap-8">
             <div className="flex items-center justify-between">
@@ -150,33 +169,31 @@ const Index = () => {
               <h2 className="text-xl font-semibold text-foreground mb-4">
                 {searchQuery ? "Search Results" : "Recent Students"}
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 auto-rows-min">
+              
+              {/* Recent Students (First 3) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
                 {isLoading ? (
                   <p className="text-muted-foreground">Loading students...</p>
                 ) : recentStudents?.length === 0 ? (
                   <p className="text-muted-foreground">No students found</p>
                 ) : (
                   recentStudents?.map((student) => (
-                    <motion.div
-                      key={student.id}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.5 }}
-                      className="p-4 border border-border rounded-lg hover:border-primary/50 transition-colors cursor-pointer bg-card/50"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-secondary-foreground">
-                          {student.full_name.charAt(0)}
-                        </div>
-                        <div>
-                          <p className="font-medium text-foreground">{student.full_name}</p>
-                          <p className="text-sm text-muted-foreground">ID: {student.roll_number}</p>
-                        </div>
-                      </div>
-                    </motion.div>
+                    <StudentCard key={student.id} student={student} />
                   ))
                 )}
               </div>
+
+              {/* Remaining Students */}
+              {remainingStudents && remainingStudents.length > 0 && (
+                <>
+                  <h3 className="text-lg font-medium text-foreground mb-4">All Students</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {remainingStudents.map((student) => (
+                      <StudentCard key={student.id} student={student} />
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </motion.div>
