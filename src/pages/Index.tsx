@@ -82,7 +82,7 @@ const Index = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-8">
       <div className="container px-4 py-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -149,7 +149,7 @@ const Index = () => {
               <h2 className="text-xl font-semibold text-foreground mb-4">
                 {searchQuery ? "Search Results" : "Recent Students"}
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 min-h-[200px]">
                 {isLoading ? (
                   <p className="text-muted-foreground">Loading students...</p>
                 ) : recentStudents?.length === 0 ? (
