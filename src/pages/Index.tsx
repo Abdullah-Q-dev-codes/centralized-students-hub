@@ -88,6 +88,7 @@ const Index = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
+          className="h-full"
         >
           <div className="flex flex-col gap-8">
             <div className="flex items-center justify-between">
@@ -149,7 +150,7 @@ const Index = () => {
               <h2 className="text-xl font-semibold text-foreground mb-4">
                 {searchQuery ? "Search Results" : "Recent Students"}
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 min-h-[200px]">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 auto-rows-min">
                 {isLoading ? (
                   <p className="text-muted-foreground">Loading students...</p>
                 ) : recentStudents?.length === 0 ? (
