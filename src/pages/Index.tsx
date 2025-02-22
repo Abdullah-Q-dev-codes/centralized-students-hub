@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { Users, UserPlus, Calendar, GraduationCap } from "lucide-react";
+import { Users, UserPlus, Calendar, GraduationCap, Edit2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import type { Student } from "@/types/database.types";
@@ -82,9 +82,6 @@ const Index = () => {
     { title: "New Enrollments", value: stats.newEnrollments.toLocaleString(), icon: UserPlus },
   ];
 
-  const recentStudents = students?.slice(0, 3);
-  const remainingStudents = students?.slice(3);
-
   return (
     <div className="min-h-screen bg-background pb-8">
       <div className="container px-4 py-8">
@@ -101,6 +98,10 @@ const Index = () => {
                 <Button onClick={() => navigate("/marks")} variant="outline">
                   <GraduationCap className="h-4 w-4 mr-2" />
                   Marks
+                </Button>
+                <Button onClick={() => navigate("/edit-student")} variant="outline">
+                  <Edit2 className="h-4 w-4 mr-2" />
+                  Edit
                 </Button>
                 <Button onClick={() => navigate("/attendance")} variant="outline">
                   <Calendar className="h-4 w-4 mr-2" />
@@ -122,19 +123,9 @@ const Index = () => {
             <div className="bg-card rounded-xl shadow-sm p-6 border border-border">
               <StudentsGrid
                 title={searchQuery ? "Search Results" : "Recent Students"}
-                students={recentStudents || []}
+                students={students || []}
                 isLoading={isLoading}
               />
-
-              {remainingStudents && remainingStudents.length > 0 && (
-                <div className="mt-8">
-                  <StudentsGrid
-                    title="All Students"
-                    students={remainingStudents}
-                    isLoading={isLoading}
-                  />
-                </div>
-              )}
             </div>
           </div>
         </motion.div>
