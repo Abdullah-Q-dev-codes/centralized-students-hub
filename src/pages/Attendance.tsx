@@ -15,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/ui/use-toast";
 import type { Student } from "@/types/database.types";
 import { motion } from "framer-motion";
-import { Loader2 } from "lucide-react";
+import { Loader2, Users, UserCheck, UserX, Clock } from "lucide-react";
 
 const Attendance = () => {
   const { toast } = useToast();
@@ -91,6 +91,19 @@ const Attendance = () => {
     return record?.status || '';
   };
 
+  // Calculate statistics
+  const totalStudents = students?.length || 0;
+  const presentStudents = attendance?.filter(a => a.status === 'present').length || 0;
+  const absentStudents = attendance?.filter(a => a.status === 'absent').length || 0;
+  const lateStudents = attendance?.filter(a => a.status === 'late').length || 0;
+
+  const statsCards = [
+    { title: "Total Students", value: totalStudents, icon: Users, color: "bg-primary/10" },
+    { title: "Present", value: presentStudents, icon: UserCheck, color: "bg-green-500/10" },
+    { title: "Absent", value: absentStudents, icon: UserX, color: "bg-red-500/10" },
+    { title: "Late", value: lateStudents, icon: Clock, color: "bg-yellow-500/10" },
+  ];
+
   if (isLoadingStudents) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -101,7 +114,7 @@ const Attendance = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container">
+      <div className="container py-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -114,13 +127,32 @@ const Attendance = () => {
             </div>
 
             <div className="grid gap-8 md:grid-cols-[300px,1fr]">
-              <div className="bg-card p-4 rounded-xl shadow-sm border border-border">
-                <Calendar
-                  mode="single"
-                  selected={selectedDate}
-                  onSelect={(date) => date && setSelectedDate(date)}
-                  className="rounded-md border"
-                />
+              <div className="space-y-6">
+                <div className="bg-card p-4 rounded-xl shadow-sm border border-border">
+                  <Calendar
+                    mode="single"
+                    selected={selectedDate}
+                    onSelect={(date) => date && setSelectedDate(date)}
+                    className="rounded-md border"
+                  />
+                </div>
+
+                <div className="bg-card p-4 rounded-xl shadow-sm border border-border">
+                  <h3 className="font-medium mb-4">Statistics</h3>
+                  <div className="grid gap-4">
+                    {statsCards.map((stat) => (
+                      <div key={stat.title} className="flex items-center gap-3 p-3 rounded-lg border border-border">
+                        <div className={`p-2 rounded-md ${stat.color}`}>
+                          <stat.icon className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">{stat.title}</p>
+                          <p className="font-medium">{stat.value}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               <div className="bg-card p-6 rounded-xl shadow-sm border border-border">
