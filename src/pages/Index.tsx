@@ -1,6 +1,5 @@
-
 import { useState, useEffect } from "react";
-import { Users, UserPlus, Calendar, GraduationCap, Edit2 } from "lucide-react";
+import { Users, UserPlus, Calendar, GraduationCap } from "lucide-react";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import type { Student } from "@/types/database.types";
@@ -21,7 +20,6 @@ const Index = () => {
     newEnrollments: 0,
   });
 
-  // Fetch students with search
   const { data: students, isLoading } = useQuery({
     queryKey: ['students', searchQuery],
     queryFn: async () => {
@@ -48,16 +46,13 @@ const Index = () => {
     },
   });
 
-  // Fetch statistics
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        // Get total students
         const { count: totalStudents } = await supabase
           .from('students')
           .select('*', { count: 'exact', head: true });
 
-        // Get new enrollments (last 30 days)
         const thirtyDaysAgo = new Date();
         thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
         const { count: newEnrollments } = await supabase
@@ -98,10 +93,6 @@ const Index = () => {
                 <Button onClick={() => navigate("/marks")} variant="outline">
                   <GraduationCap className="h-4 w-4 mr-2" />
                   Marks
-                </Button>
-                <Button onClick={() => navigate("/edit-student")} variant="outline">
-                  <Edit2 className="h-4 w-4 mr-2" />
-                  Edit
                 </Button>
                 <Button onClick={() => navigate("/attendance")} variant="outline">
                   <Calendar className="h-4 w-4 mr-2" />
