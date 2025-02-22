@@ -88,6 +88,7 @@ const Index = () => {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
       className="p-4 border border-border rounded-lg hover:border-primary/50 transition-colors cursor-pointer bg-card/50"
+      onClick={() => navigate(`/edit-student/${student.id}`)}
     >
       <div className="flex items-center gap-3">
         <div className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-secondary-foreground">
