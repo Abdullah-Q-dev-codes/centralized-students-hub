@@ -1,5 +1,6 @@
+
 import { useState, useEffect } from "react";
-import { Users, UserPlus, Calendar, GraduationCap } from "lucide-react";
+import { Users, UserPlus, Calendar, GraduationCap, Edit2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import type { Student } from "@/types/database.types";
@@ -93,6 +94,10 @@ const Index = () => {
                 <Button onClick={() => navigate("/marks")} variant="outline">
                   <GraduationCap className="h-4 w-4 mr-2" />
                   Marks
+                </Button>
+                <Button onClick={() => navigate("/student-management")} variant="outline">
+                  <Edit2 className="h-4 w-4 mr-2" />
+                  Edit
                 </Button>
                 <Button onClick={() => navigate("/attendance")} variant="outline">
                   <Calendar className="h-4 w-4 mr-2" />
