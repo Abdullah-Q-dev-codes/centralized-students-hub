@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Users, UserPlus, Calendar, GraduationCap, Edit2 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -21,7 +20,7 @@ const Index = () => {
     newEnrollments: 0,
   });
 
-  const { data: students, isLoading } = useQuery({
+  const { data: students, isLoading: isLoadingStudents } = useQuery({
     queryKey: ['students', searchQuery],
     queryFn: async () => {
       let query = supabase
@@ -79,7 +78,7 @@ const Index = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#222222]">
+    <div className="min-h-screen bg-background">
       <div className="container px-4 py-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -88,22 +87,22 @@ const Index = () => {
         >
           <div className="flex flex-col gap-8">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <h1 className="text-4xl font-semibold text-white">Dashboard</h1>
+              <h1 className="text-3xl font-semibold text-foreground">Dashboard</h1>
               <div className="flex flex-wrap items-center gap-3">
                 <SearchBar value={searchQuery} onChange={setSearchQuery} />
-                <Button onClick={() => navigate("/marks")} variant="outline" className="border-[#8B5CF6] text-white hover:bg-[#8B5CF6]/20">
+                <Button onClick={() => navigate("/marks")} variant="outline">
                   <GraduationCap className="h-4 w-4 mr-2" />
                   Marks
                 </Button>
-                <Button onClick={() => navigate("/student-management")} variant="outline" className="border-[#8B5CF6] text-white hover:bg-[#8B5CF6]/20">
+                <Button onClick={() => navigate("/student-management")} variant="outline">
                   <Edit2 className="h-4 w-4 mr-2" />
                   Edit
                 </Button>
-                <Button onClick={() => navigate("/attendance")} variant="outline" className="border-[#8B5CF6] text-white hover:bg-[#8B5CF6]/20">
+                <Button onClick={() => navigate("/attendance")} variant="outline">
                   <Calendar className="h-4 w-4 mr-2" />
                   Attendance
                 </Button>
-                <Button onClick={() => navigate("/add-student")} className="bg-[#F97316] hover:bg-[#F97316]/80 text-white">
+                <Button onClick={() => navigate("/add-student")}>
                   <UserPlus className="h-4 w-4 mr-2" />
                   Add Student
                 </Button>
@@ -116,11 +115,11 @@ const Index = () => {
               ))}
             </div>
 
-            <div className="bg-[#1A1F2C] rounded-xl shadow-lg shadow-black/20 p-6 border border-[#8B5CF6]/40">
+            <div className="bg-card rounded-xl shadow-sm p-6 border border-border">
               <StudentsGrid
                 title={searchQuery ? "Search Results" : "Recent Students"}
                 students={students || []}
-                isLoading={isLoading}
+                isLoading={isLoadingStudents}
               />
             </div>
           </div>
