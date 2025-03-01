@@ -79,7 +79,7 @@ const Index = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-200 pb-8">
+    <div className="min-h-screen bg-[#f1f0fb] pb-8">
       <div className="container px-4 py-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -87,23 +87,23 @@ const Index = () => {
           transition={{ duration: 0.5 }}
         >
           <div className="flex flex-col gap-8">
-            <div className="flex items-center justify-between">
-              <h1 className="text-4xl font-semibold text-blue-500">Dashboard</h1>
-              <div className="flex items-center gap-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <h1 className="text-4xl font-semibold text-[#1e40af]">Dashboard</h1>
+              <div className="flex flex-wrap items-center gap-3">
                 <SearchBar value={searchQuery} onChange={setSearchQuery} />
-                <Button onClick={() => navigate("/marks")} variant="outline" className="border-cyan-500 text-blue-500 hover:bg-cyan-50">
+                <Button onClick={() => navigate("/marks")} variant="outline" className="border-[#0ea5e9] text-[#1e40af] hover:bg-[#e0f2fe]">
                   <GraduationCap className="h-4 w-4 mr-2" />
                   Marks
                 </Button>
-                <Button onClick={() => navigate("/student-management")} variant="outline" className="border-cyan-500 text-blue-500 hover:bg-cyan-50">
+                <Button onClick={() => navigate("/student-management")} variant="outline" className="border-[#0ea5e9] text-[#1e40af] hover:bg-[#e0f2fe]">
                   <Edit2 className="h-4 w-4 mr-2" />
                   Edit
                 </Button>
-                <Button onClick={() => navigate("/attendance")} variant="outline" className="border-cyan-500 text-blue-500 hover:bg-cyan-50">
+                <Button onClick={() => navigate("/attendance")} variant="outline" className="border-[#0ea5e9] text-[#1e40af] hover:bg-[#e0f2fe]">
                   <Calendar className="h-4 w-4 mr-2" />
                   Attendance
                 </Button>
-                <Button onClick={() => navigate("/add-student")} className="bg-orange-500 hover:bg-orange-600 text-white">
+                <Button onClick={() => navigate("/add-student")} className="bg-[#f97316] hover:bg-[#ea580c] text-white">
                   <UserPlus className="h-4 w-4 mr-2" />
                   Add Student
                 </Button>
@@ -116,7 +116,7 @@ const Index = () => {
               ))}
             </div>
 
-            <div className="bg-white rounded-xl shadow-sm p-6 border border-cyan-500">
+            <div className="bg-white rounded-xl shadow-sm p-6 border border-[#0ea5e9]">
               <StudentsGrid
                 title={searchQuery ? "Search Results" : "Recent Students"}
                 students={students || []}
