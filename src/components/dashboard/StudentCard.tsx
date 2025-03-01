@@ -15,15 +15,15 @@ export const StudentCard = ({ student }: StudentCardProps) => {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="p-4 border border-[#0ea5e9] rounded-lg hover:border-[#f97316] hover:shadow-md transition-all cursor-pointer bg-white"
+      className="p-4 border-2 border-[#0ea5e9] rounded-lg hover:border-[#f97316] hover:shadow-md transition-all cursor-pointer bg-white"
       onClick={() => navigate(`/edit-student/${student.id}`)}
     >
       <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-full bg-[#ffedd5] flex items-center justify-center text-[#f97316] font-medium">
+        <div className="h-10 w-10 rounded-full bg-[#fff7ed] flex items-center justify-center text-[#f97316] font-medium">
           {student.full_name.charAt(0)}
         </div>
         <div>
-          <p className="font-medium text-[#1e40af]">{student.full_name}</p>
+          <p className="font-medium text-[#1e3a8a]">{student.full_name}</p>
           <p className="text-sm text-[#3b82f6]">ID: {student.roll_number}</p>
         </div>
       </div>
