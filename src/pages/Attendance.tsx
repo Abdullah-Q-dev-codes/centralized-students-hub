@@ -2,20 +2,23 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
-import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+  useQuery, 
+  useMutation, 
+  useQueryClient
+} from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/ui/use-toast";
 import type { Student } from "@/types/database.types";
 import { motion } from "framer-motion";
-import { Loader2, Users, UserCheck, UserX, Clock } from "lucide-react";
+import { 
+  Loader2, 
+  Users, 
+  UserCheck, 
+  UserX, 
+  Clock 
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const Attendance = () => {
   const { toast } = useToast();
@@ -91,6 +94,32 @@ const Attendance = () => {
     return record?.status || '';
   };
 
+  const handleAttendanceClick = (studentId: string) => {
+    const currentStatus = getAttendanceStatus(studentId);
+    let newStatus: 'present' | 'absent' | 'late';
+
+    // Cycle through the statuses: '' -> present -> absent -> late -> ''
+    switch (currentStatus) {
+      case '':
+        newStatus = 'present';
+        break;
+      case 'present':
+        newStatus = 'absent';
+        break;
+      case 'absent':
+        newStatus = 'late';
+        break;
+      case 'late':
+        // This would reset, but since we have to choose a status, we'll go back to present
+        newStatus = 'present';
+        break;
+      default:
+        newStatus = 'present';
+    }
+
+    markAttendance.mutate({ studentId, status: newStatus });
+  };
+
   // Calculate statistics
   const totalStudents = students?.length || 0;
   const presentStudents = attendance?.filter(a => a.status === 'present').length || 0;
@@ -103,6 +132,20 @@ const Attendance = () => {
     { title: "Absent", value: absentStudents, icon: UserX, color: "bg-red-500/10" },
     { title: "Late", value: lateStudents, icon: Clock, color: "bg-yellow-500/10" },
   ];
+
+  // Get color for attendance status
+  const getAttendanceStatusColor = (status: string) => {
+    switch (status) {
+      case 'present':
+        return 'bg-green-500 hover:bg-green-600';
+      case 'absent':
+        return 'bg-red-500 hover:bg-red-600';
+      case 'late':
+        return 'bg-yellow-500 hover:bg-yellow-600';
+      default:
+        return 'bg-gray-400 hover:bg-gray-500';
+    }
+  };
 
   if (isLoadingStudents) {
     return (
@@ -169,26 +212,24 @@ const Attendance = () => {
                         <p className="font-medium text-foreground">{student.full_name}</p>
                         <p className="text-sm text-muted-foreground">ID: {student.roll_number}</p>
                       </div>
-                      <Select
-                        value={getAttendanceStatus(student.id)}
-                        onValueChange={(value) => {
-                          if (value) {
-                            markAttendance.mutate({
-                              studentId: student.id,
-                              status: value as 'present' | 'absent' | 'late'
-                            });
-                          }
-                        }}
+                      <button
+                        onClick={() => handleAttendanceClick(student.id)}
+                        className={cn(
+                          "w-10 h-10 rounded-full transition-colors flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-background focus:ring-primary",
+                          getAttendanceStatusColor(getAttendanceStatus(student.id))
+                        )}
+                        aria-label={`Mark ${student.full_name} as ${getAttendanceStatus(student.id) || 'unmarked'}`}
                       >
-                        <SelectTrigger className="w-[180px]">
-                          <SelectValue placeholder="Mark attendance" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="present">Present</SelectItem>
-                          <SelectItem value="absent">Absent</SelectItem>
-                          <SelectItem value="late">Late</SelectItem>
-                        </SelectContent>
-                      </Select>
+                        {getAttendanceStatus(student.id) === 'present' && (
+                          <UserCheck className="h-5 w-5 text-white" />
+                        )}
+                        {getAttendanceStatus(student.id) === 'absent' && (
+                          <UserX className="h-5 w-5 text-white" />
+                        )}
+                        {getAttendanceStatus(student.id) === 'late' && (
+                          <Clock className="h-5 w-5 text-white" />
+                        )}
+                      </button>
                     </div>
                   ))}
                 </div>
