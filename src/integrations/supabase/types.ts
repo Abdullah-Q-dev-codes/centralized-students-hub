@@ -143,6 +143,30 @@ export type Database = {
           },
         ]
       }
+      timetable: {
+        Row: {
+          created_at: string | null
+          day_id: number
+          id: string
+          slot_id: number
+          subject: string
+        }
+        Insert: {
+          created_at?: string | null
+          day_id: number
+          id?: string
+          slot_id: number
+          subject?: string
+        }
+        Update: {
+          created_at?: string | null
+          day_id?: number
+          id?: string
+          slot_id?: number
+          subject?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

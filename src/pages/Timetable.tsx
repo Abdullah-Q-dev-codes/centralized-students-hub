@@ -69,12 +69,18 @@ const Timetable = () => {
       try {
         const { data, error } = await supabase
           .from('timetable')
-          .select('*');
+          .select('day_id, slot_id, subject');
 
         if (error) throw error;
 
         if (data && data.length > 0) {
-          setTimetableData(data);
+          // Transform the data to match our interface
+          const formattedData = data.map(entry => ({
+            dayId: entry.day_id,
+            slotId: entry.slot_id,
+            subject: entry.subject,
+          }));
+          setTimetableData(formattedData);
         } else {
           // Initialize empty timetable if none exists
           const initialData: TimetableEntry[] = [];
@@ -139,28 +145,25 @@ const Timetable = () => {
   // Save timetable to Supabase
   const saveTimetable = async () => {
     try {
-      // First check if the table exists
-      const { error: tableCheckError } = await supabase
-        .from('timetable')
-        .select('count(*)');
-
-      // If the table doesn't exist yet, we'll create it through the first upsert
-      if (tableCheckError) {
-        console.log('Table might not exist yet, will be created on first insert');
-      }
-
-      // Clear existing data and insert new data
+      // First delete all existing entries
       const { error: deleteError } = await supabase
         .from('timetable')
         .delete()
-        .neq('dayId', -999); // Delete all rows
+        .neq('day_id', -999); // Delete all rows
       
       if (deleteError) throw deleteError;
 
-      // Insert all the new data
+      // Prepare data for insertion
+      const dataToInsert = timetableData.map(entry => ({
+        day_id: entry.dayId,
+        slot_id: entry.slotId,
+        subject: entry.subject,
+      }));
+
+      // Insert all entries
       const { error: insertError } = await supabase
         .from('timetable')
-        .insert(timetableData);
+        .insert(dataToInsert);
 
       if (insertError) throw insertError;
 

@@ -18,3 +18,11 @@ export interface Attendance {
   status: 'present' | 'absent' | 'late';
   created_at: string;
 }
+
+export interface Timetable {
+  id: string;
+  day_id: number;
+  slot_id: number;
+  subject: string;
+  created_at: string;
+}
