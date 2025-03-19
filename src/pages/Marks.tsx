@@ -39,10 +39,9 @@ interface StudentMarks {
 
 const Marks = () => {
   const { toast } = useToast();
-  const [subjectName, setSubjectName] = useState("Subject 1");
-  const [isEditingSubject, setIsEditingSubject] = useState(false);
-  const [editedMarks, setEditedMarks] = useState<Record<string, StudentMarks>>({});
+  const [subjectName, setSubjectName] = useState("");
   const [isAddSubjectDialogOpen, setIsAddSubjectDialogOpen] = useState(false);
+  const [editedMarks, setEditedMarks] = useState<Record<string, StudentMarks>>({});
   const [subjectsList, setSubjectsList] = useState<string[]>([]);
 
   // Form for adding a new subject
@@ -71,11 +70,6 @@ const Marks = () => {
     // Extract unique subject names
     const uniqueSubjects = [...new Set(data.map(item => item.subject_name))];
     
-    // If no subjects exist yet, add the default one
-    if (uniqueSubjects.length === 0 && !uniqueSubjects.includes("Subject 1")) {
-      uniqueSubjects.push("Subject 1");
-    }
-    
     return uniqueSubjects;
   };
 
@@ -84,14 +78,26 @@ const Marks = () => {
     const loadSubjects = async () => {
       const subjects = await fetchSubjects();
       setSubjectsList(subjects);
+      
+      // Set default subject if list is not empty
+      if (subjects.length > 0) {
+        setSubjectName(subjects[0]);
+      } else {
+        // If no subjects exist, initialize with a default subject
+        setSubjectName("Subject 1");
+        setSubjectsList(["Subject 1"]);
+      }
     };
     
     loadSubjects();
   }, []);
 
+  // Query to fetch students and their marks for the selected subject
   const { data: students, isLoading, refetch } = useQuery({
     queryKey: ['students-marks', subjectName],
     queryFn: async () => {
+      if (!subjectName) return [];
+      
       const { data, error } = await supabase
         .from('students')
         .select(`
@@ -111,13 +117,18 @@ const Marks = () => {
       }
 
       const studentsWithMarks = data.map(student => {
+        // Filter marks for current subject
+        const subjectMarks = student.subject_marks?.filter(m => 
+          m.subject_name === subjectName
+        ) || [];
+        
         const marks = {
-          assignment: student.subject_marks?.find(m => m.mark_category === 'assignment' && m.subject_name === subjectName)?.marks || 0,
-          cia_test: student.subject_marks?.find(m => m.mark_category === 'cia_test' && m.subject_name === subjectName)?.marks || 0,
-          regularity: student.subject_marks?.find(m => m.mark_category === 'regularity' && m.subject_name === subjectName)?.marks || 0,
+          assignment: subjectMarks.find(m => m.mark_category === 'assignment')?.marks || 0,
+          cia_test: subjectMarks.find(m => m.mark_category === 'cia_test')?.marks || 0,
+          regularity: subjectMarks.find(m => m.mark_category === 'regularity')?.marks || 0,
         };
         
-        // Initialize edited marks for this student if not already set
+        // Initialize edited marks for this student
         if (!editedMarks[student.id]) {
           setEditedMarks(prev => ({
             ...prev,
@@ -133,13 +144,16 @@ const Marks = () => {
 
       return studentsWithMarks;
     },
+    enabled: !!subjectName, // Only run when we have a subject name
   });
 
+  // Handle switching between subjects
   const handleSubjectChange = (value: string) => {
     setSubjectName(value);
-    setEditedMarks({});
+    setEditedMarks({}); // Reset edited marks when changing subjects
   };
 
+  // Handle adding a new subject
   const addNewSubject = async (data: { newSubjectName: string }) => {
     const newSubject = data.newSubjectName.trim();
     
@@ -179,6 +193,7 @@ const Marks = () => {
     });
   };
 
+  // Handle mark change for a student in a specific category
   const handleMarkChange = (studentId: string, category: keyof StudentMarks, value: string) => {
     const numValue = value === '' ? 0 : Number(value);
     setEditedMarks(prev => ({
@@ -190,6 +205,7 @@ const Marks = () => {
     }));
   };
 
+  // Save marks for a student
   const saveMarks = async (studentId: string) => {
     const studentMarks = editedMarks[studentId];
     if (!studentMarks) return;
@@ -215,7 +231,7 @@ const Marks = () => {
       return;
     }
 
-    // Save all marks for the student
+    // Save all marks for the student in the current subject
     try {
       const updates = categories.map(category => ({
         student_id: studentId,
@@ -265,76 +281,57 @@ const Marks = () => {
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl font-semibold text-foreground">Internal Marks</h2>
                 <div className="flex items-center gap-2">
-                  {isEditingSubject ? (
-                    <Input
-                      value={subjectName}
-                      onChange={(e) => setSubjectName(e.target.value)}
-                      onBlur={() => setIsEditingSubject(false)}
-                      onKeyDown={(e) => e.key === 'Enter' && setIsEditingSubject(false)}
-                      className="w-48"
-                      autoFocus
-                    />
-                  ) : (
-                    <div className="flex items-center gap-3">
-                      <Select value={subjectName} onValueChange={handleSubjectChange}>
-                        <SelectTrigger className="w-48">
-                          <SelectValue placeholder="Select subject" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {subjectsList.map((subject) => (
-                            <SelectItem key={subject} value={subject}>
-                              {subject}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      
-                      <Dialog open={isAddSubjectDialogOpen} onOpenChange={setIsAddSubjectDialogOpen}>
-                        <DialogTrigger asChild>
-                          <Button variant="outline" size="icon">
-                            <Plus className="h-4 w-4" />
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>Add New Subject</DialogTitle>
-                          </DialogHeader>
-                          
-                          <Form {...form}>
-                            <form onSubmit={form.handleSubmit(addNewSubject)} className="space-y-4">
-                              <FormField
-                                control={form.control}
-                                name="newSubjectName"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>Subject Name</FormLabel>
-                                    <FormControl>
-                                      <Input placeholder="Enter subject name" {...field} />
-                                    </FormControl>
-                                  </FormItem>
-                                )}
-                              />
-                              
-                              <div className="flex justify-end gap-2">
-                                <DialogClose asChild>
-                                  <Button variant="outline">Cancel</Button>
-                                </DialogClose>
-                                <Button type="submit">Add Subject</Button>
-                              </div>
-                            </form>
-                          </Form>
-                        </DialogContent>
-                      </Dialog>
-                      
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setIsEditingSubject(true)}
-                      >
-                        <Edit2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-3">
+                    <Select value={subjectName} onValueChange={handleSubjectChange}>
+                      <SelectTrigger className="w-48">
+                        <SelectValue placeholder="Select subject" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {subjectsList.map((subject) => (
+                          <SelectItem key={subject} value={subject}>
+                            {subject}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    
+                    <Dialog open={isAddSubjectDialogOpen} onOpenChange={setIsAddSubjectDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button variant="outline" size="icon">
+                          <Plus className="h-4 w-4" />
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Add New Subject</DialogTitle>
+                        </DialogHeader>
+                        
+                        <Form {...form}>
+                          <form onSubmit={form.handleSubmit(addNewSubject)} className="space-y-4">
+                            <FormField
+                              control={form.control}
+                              name="newSubjectName"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Subject Name</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="Enter subject name" {...field} />
+                                  </FormControl>
+                                </FormItem>
+                              )}
+                            />
+                            
+                            <div className="flex justify-end gap-2">
+                              <DialogClose asChild>
+                                <Button variant="outline">Cancel</Button>
+                              </DialogClose>
+                              <Button type="submit">Add Subject</Button>
+                            </div>
+                          </form>
+                        </Form>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
                 </div>
               </div>
 
