@@ -1,12 +1,35 @@
 
-import { useState } from "react";
-import { Edit2, Save } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Edit2, Plus, Save } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/use-toast";
 import { motion } from "framer-motion";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+} from "@/components/ui/form";
+import { useForm } from "react-hook-form";
 
 interface StudentMarks {
   assignment: number;
@@ -19,6 +42,52 @@ const Marks = () => {
   const [subjectName, setSubjectName] = useState("Subject 1");
   const [isEditingSubject, setIsEditingSubject] = useState(false);
   const [editedMarks, setEditedMarks] = useState<Record<string, StudentMarks>>({});
+  const [isAddSubjectDialogOpen, setIsAddSubjectDialogOpen] = useState(false);
+  const [subjectsList, setSubjectsList] = useState<string[]>([]);
+
+  // Form for adding a new subject
+  const form = useForm({
+    defaultValues: {
+      newSubjectName: "",
+    },
+  });
+
+  // Fetch all unique subject names from the database
+  const fetchSubjects = async () => {
+    const { data, error } = await supabase
+      .from('subject_marks')
+      .select('subject_name')
+      .order('subject_name');
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to fetch subjects",
+        variant: "destructive",
+      });
+      return [];
+    }
+
+    // Extract unique subject names
+    const uniqueSubjects = [...new Set(data.map(item => item.subject_name))];
+    
+    // If no subjects exist yet, add the default one
+    if (uniqueSubjects.length === 0 && !uniqueSubjects.includes("Subject 1")) {
+      uniqueSubjects.push("Subject 1");
+    }
+    
+    return uniqueSubjects;
+  };
+
+  // Load subjects on component mount
+  useEffect(() => {
+    const loadSubjects = async () => {
+      const subjects = await fetchSubjects();
+      setSubjectsList(subjects);
+    };
+    
+    loadSubjects();
+  }, []);
 
   const { data: students, isLoading, refetch } = useQuery({
     queryKey: ['students-marks', subjectName],
@@ -65,6 +134,50 @@ const Marks = () => {
       return studentsWithMarks;
     },
   });
+
+  const handleSubjectChange = (value: string) => {
+    setSubjectName(value);
+    setEditedMarks({});
+  };
+
+  const addNewSubject = async (data: { newSubjectName: string }) => {
+    const newSubject = data.newSubjectName.trim();
+    
+    if (!newSubject) {
+      toast({
+        title: "Error",
+        description: "Subject name cannot be empty",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (subjectsList.includes(newSubject)) {
+      toast({
+        title: "Error",
+        description: "Subject already exists",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Add the new subject to the list
+    setSubjectsList(prev => [...prev, newSubject]);
+    
+    // Switch to the new subject
+    setSubjectName(newSubject);
+    
+    // Close the dialog
+    setIsAddSubjectDialogOpen(false);
+    
+    // Reset the form
+    form.reset();
+    
+    toast({
+      title: "Success",
+      description: `Subject "${newSubject}" added successfully`,
+    });
+  };
 
   const handleMarkChange = (studentId: string, category: keyof StudentMarks, value: string) => {
     const numValue = value === '' ? 0 : Number(value);
@@ -162,8 +275,57 @@ const Marks = () => {
                       autoFocus
                     />
                   ) : (
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{subjectName}</span>
+                    <div className="flex items-center gap-3">
+                      <Select value={subjectName} onValueChange={handleSubjectChange}>
+                        <SelectTrigger className="w-48">
+                          <SelectValue placeholder="Select subject" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {subjectsList.map((subject) => (
+                            <SelectItem key={subject} value={subject}>
+                              {subject}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      
+                      <Dialog open={isAddSubjectDialogOpen} onOpenChange={setIsAddSubjectDialogOpen}>
+                        <DialogTrigger asChild>
+                          <Button variant="outline" size="icon">
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Add New Subject</DialogTitle>
+                          </DialogHeader>
+                          
+                          <Form {...form}>
+                            <form onSubmit={form.handleSubmit(addNewSubject)} className="space-y-4">
+                              <FormField
+                                control={form.control}
+                                name="newSubjectName"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Subject Name</FormLabel>
+                                    <FormControl>
+                                      <Input placeholder="Enter subject name" {...field} />
+                                    </FormControl>
+                                  </FormItem>
+                                )}
+                              />
+                              
+                              <div className="flex justify-end gap-2">
+                                <DialogClose asChild>
+                                  <Button variant="outline">Cancel</Button>
+                                </DialogClose>
+                                <Button type="submit">Add Subject</Button>
+                              </div>
+                            </form>
+                          </Form>
+                        </DialogContent>
+                      </Dialog>
+                      
                       <Button
                         variant="ghost"
                         size="icon"
