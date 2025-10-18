@@ -16,15 +16,21 @@ import {
   Users, 
   UserCheck, 
   UserX, 
-  Clock 
+  Clock,
+  Trash2,
+  BarChart3
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CircularProgress } from "@/components/attendance/CircularProgress";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 
 const Attendance = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [isTrackingDialogOpen, setIsTrackingDialogOpen] = useState(false);
   
   // Fetch students
   const { data: students, isLoading: isLoadingStudents } = useQuery({
@@ -101,6 +107,7 @@ const Attendance = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['attendance'] });
+      queryClient.invalidateQueries({ queryKey: ['all-attendance'] });
       toast({
         title: "Success",
         description: "Attendance marked successfully",
@@ -113,6 +120,34 @@ const Attendance = () => {
         variant: "destructive",
       });
       console.error('Error marking attendance:', error);
+    },
+  });
+
+  // Delete all attendance mutation
+  const deleteAllAttendance = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from('attendance')
+        .delete()
+        .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all records
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['attendance'] });
+      queryClient.invalidateQueries({ queryKey: ['all-attendance'] });
+      toast({
+        title: "Success",
+        description: "All attendance data deleted successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to delete attendance data",
+        variant: "destructive",
+      });
+      console.error('Error deleting attendance:', error);
     },
   });
 
@@ -191,38 +226,73 @@ const Attendance = () => {
           transition={{ duration: 0.5 }}
         >
           <div className="space-y-8">
-            <div>
-              <h1 className="text-3xl font-semibold text-foreground">Attendance Tracking</h1>
-              <p className="text-muted-foreground mt-2">Mark and manage student attendance</p>
-            </div>
-
-            {/* Track Attendance Section */}
-            <div className="bg-card p-6 rounded-xl shadow-sm border border-border">
-              <h2 className="text-2xl font-semibold text-foreground mb-6">Track Attendance</h2>
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {students?.map((student) => {
-                  const stats = getStudentAttendanceStats(student.id);
-                  return (
-                    <div
-                      key={student.id}
-                      className="flex items-center gap-4 p-4 border border-border rounded-lg bg-card/50"
-                    >
-                      <CircularProgress percentage={stats.percentage} size={80} />
-                      <div className="flex-1">
-                        <p className="font-medium text-foreground">{student.full_name}</p>
-                        <p className="text-sm text-muted-foreground">Roll: {student.roll_number}</p>
-                        <div className="mt-2 space-y-1">
-                          <p className="text-xs text-muted-foreground">
-                            Working Days: <span className="font-medium text-foreground">{stats.totalDays}</span>
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            Present Days: <span className="font-medium text-foreground">{stats.presentDays}</span>
-                          </p>
-                        </div>
-                      </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-semibold text-foreground">Attendance Tracking</h1>
+                <p className="text-muted-foreground mt-2">Mark and manage student attendance</p>
+              </div>
+              <div className="flex gap-3">
+                <Dialog open={isTrackingDialogOpen} onOpenChange={setIsTrackingDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" className="gap-2">
+                      <BarChart3 className="h-4 w-4" />
+                      Track Attendance
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>Track Student Attendance</DialogTitle>
+                    </DialogHeader>
+                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2 mt-4">
+                      {students?.map((student) => {
+                        const stats = getStudentAttendanceStats(student.id);
+                        return (
+                          <div
+                            key={student.id}
+                            className="flex items-center gap-4 p-4 border border-border rounded-lg bg-card/50"
+                          >
+                            <CircularProgress percentage={stats.percentage} size={80} />
+                            <div className="flex-1">
+                              <p className="font-medium text-foreground">{student.full_name}</p>
+                              <p className="text-sm text-muted-foreground">Roll: {student.roll_number}</p>
+                              <div className="mt-2 space-y-1">
+                                <p className="text-xs text-muted-foreground">
+                                  Working Days: <span className="font-medium text-foreground">{stats.totalDays}</span>
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  Present Days: <span className="font-medium text-foreground">{stats.presentDays}</span>
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
+                  </DialogContent>
+                </Dialog>
+
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" className="gap-2">
+                      <Trash2 className="h-4 w-4" />
+                      Delete All Data
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete all attendance records for all students.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => deleteAllAttendance.mutate()}>
+                        Delete All
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </div>
             </div>
 
