@@ -19,6 +19,7 @@ import {
   Clock 
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CircularProgress } from "@/components/attendance/CircularProgress";
 
 const Attendance = () => {
   const { toast } = useToast();
@@ -53,6 +54,32 @@ const Attendance = () => {
       return data;
     },
   });
+
+  // Fetch all attendance records for tracking
+  const { data: allAttendance } = useQuery({
+    queryKey: ['all-attendance'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('attendance')
+        .select('*')
+        .order('date');
+      
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Calculate attendance statistics for each student
+  const getStudentAttendanceStats = (studentId: string) => {
+    if (!allAttendance) return { totalDays: 0, presentDays: 0, percentage: 0 };
+
+    const studentRecords = allAttendance.filter(a => a.student_id === studentId);
+    const totalDays = new Set(allAttendance.map(a => a.date)).size;
+    const presentDays = studentRecords.filter(a => a.status === 'present').length;
+    const percentage = totalDays > 0 ? (presentDays / totalDays) * 100 : 0;
+
+    return { totalDays, presentDays, percentage };
+  };
 
   // Mark attendance mutation
   const markAttendance = useMutation({
@@ -167,6 +194,36 @@ const Attendance = () => {
             <div>
               <h1 className="text-3xl font-semibold text-foreground">Attendance Tracking</h1>
               <p className="text-muted-foreground mt-2">Mark and manage student attendance</p>
+            </div>
+
+            {/* Track Attendance Section */}
+            <div className="bg-card p-6 rounded-xl shadow-sm border border-border">
+              <h2 className="text-2xl font-semibold text-foreground mb-6">Track Attendance</h2>
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {students?.map((student) => {
+                  const stats = getStudentAttendanceStats(student.id);
+                  return (
+                    <div
+                      key={student.id}
+                      className="flex items-center gap-4 p-4 border border-border rounded-lg bg-card/50"
+                    >
+                      <CircularProgress percentage={stats.percentage} size={80} />
+                      <div className="flex-1">
+                        <p className="font-medium text-foreground">{student.full_name}</p>
+                        <p className="text-sm text-muted-foreground">Roll: {student.roll_number}</p>
+                        <div className="mt-2 space-y-1">
+                          <p className="text-xs text-muted-foreground">
+                            Working Days: <span className="font-medium text-foreground">{stats.totalDays}</span>
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Present Days: <span className="font-medium text-foreground">{stats.presentDays}</span>
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="grid gap-8 md:grid-cols-[300px,1fr]">
