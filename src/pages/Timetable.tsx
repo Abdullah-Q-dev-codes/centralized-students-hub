@@ -1,7 +1,6 @@
-
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Save, Clock } from "lucide-react";
+import { Save, Clock, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/use-toast";
@@ -22,6 +21,7 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { BatchSelector } from "@/components/BatchSelector";
 
 interface TimeSlot {
   id: number;
@@ -42,7 +42,9 @@ interface TimetableEntry {
 const Timetable = () => {
   const { toast } = useToast();
   const [timetableData, setTimetableData] = useState<TimetableEntry[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
+  const [selectedBatchName, setSelectedBatchName] = useState<string>("");
 
   // Time slots - 5 periods per day
   const timeSlots: TimeSlot[] = [
@@ -63,18 +65,21 @@ const Timetable = () => {
     { id: 6, name: "Day 6" },
   ];
 
-  // Load timetable data from Supabase
+  // Load timetable data from Supabase for selected batch
   useEffect(() => {
+    if (!selectedBatchId) return;
+    
     const fetchTimetable = async () => {
+      setIsLoading(true);
       try {
         const { data, error } = await supabase
           .from('timetable')
-          .select('day_id, slot_id, subject');
+          .select('day_id, slot_id, subject')
+          .eq('batch_id', selectedBatchId);
 
         if (error) throw error;
 
         if (data && data.length > 0) {
-          // Transform the data to match our interface
           const formattedData = data.map(entry => ({
             dayId: entry.day_id,
             slotId: entry.slot_id,
@@ -121,7 +126,7 @@ const Timetable = () => {
     };
 
     fetchTimetable();
-  }, []);
+  }, [selectedBatchId]);
 
   // Handle input change for a subject
   const handleSubjectChange = (dayId: number, slotId: number, value: string) => {
@@ -144,12 +149,14 @@ const Timetable = () => {
 
   // Save timetable to Supabase
   const saveTimetable = async () => {
+    if (!selectedBatchId) return;
+    
     try {
-      // First delete all existing entries
+      // First delete all existing entries for this batch
       const { error: deleteError } = await supabase
         .from('timetable')
         .delete()
-        .neq('day_id', -999); // Delete all rows
+        .eq('batch_id', selectedBatchId);
       
       if (deleteError) throw deleteError;
 
@@ -158,6 +165,7 @@ const Timetable = () => {
         day_id: entry.dayId,
         slot_id: entry.slotId,
         subject: entry.subject,
+        batch_id: selectedBatchId,
       }));
 
       // Insert all entries
@@ -169,7 +177,7 @@ const Timetable = () => {
 
       toast({
         title: "Success",
-        description: "Timetable saved successfully",
+        description: `Timetable for ${selectedBatchName} saved successfully`,
       });
     } catch (error) {
       console.error('Error saving timetable:', error);
@@ -181,25 +189,69 @@ const Timetable = () => {
     }
   };
 
+  const handleSelectBatch = (batchId: string, batchName: string) => {
+    setSelectedBatchId(batchId);
+    setSelectedBatchName(batchName);
+    setTimetableData([]); // Reset timetable data
+  };
+
+  // Show batch selector if no batch selected
+  if (!selectedBatchId) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container py-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <div className="space-y-8">
+              <div>
+                <h1 className="text-3xl font-semibold text-foreground">College Timetable</h1>
+                <p className="text-muted-foreground mt-2">Select a batch to manage timetable</p>
+              </div>
+              <BatchSelector 
+                onSelectBatch={handleSelectBatch}
+                title="Select Batch"
+                description="Choose a batch to view and edit timetable"
+              />
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
-      <div className="container">
+      <div className="container py-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
           <div className="space-y-8">
-            <div>
-              <h1 className="text-3xl font-semibold text-foreground">College Timetable</h1>
-              <p className="text-muted-foreground mt-2">Manage your weekly class schedule</p>
+            <div className="flex items-center gap-4">
+              <Button 
+                variant="ghost" 
+                size="icon"
+                onClick={() => setSelectedBatchId(null)}
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <div>
+                <h1 className="text-3xl font-semibold text-foreground">
+                  Timetable - {selectedBatchName}
+                </h1>
+                <p className="text-muted-foreground mt-2">Manage class schedule for {selectedBatchName}</p>
+              </div>
             </div>
 
             <Card className="border border-border">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <div>
                   <CardTitle>Weekly Schedule</CardTitle>
-                  <CardDescription>Organize your classes for all day orders</CardDescription>
+                  <CardDescription>Organize classes for all day orders</CardDescription>
                 </div>
                 <Button onClick={saveTimetable}>
                   <Save className="h-4 w-4 mr-2" />

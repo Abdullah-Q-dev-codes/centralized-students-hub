@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
@@ -18,61 +17,77 @@ import {
   UserX, 
   Clock,
   Trash2,
-  BarChart3
+  BarChart3,
+  ArrowLeft
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CircularProgress } from "@/components/attendance/CircularProgress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { BatchSelector } from "@/components/BatchSelector";
 
 const Attendance = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [isTrackingDialogOpen, setIsTrackingDialogOpen] = useState(false);
+  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
+  const [selectedBatchName, setSelectedBatchName] = useState<string>("");
   
-  // Fetch students
+  // Fetch students for selected batch
   const { data: students, isLoading: isLoadingStudents } = useQuery({
-    queryKey: ['students'],
+    queryKey: ['students', selectedBatchId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('students')
         .select('*')
         .eq('status', 'active')
+        .eq('batch_id', selectedBatchId!)
         .order('full_name');
       
       if (error) throw error;
       return data as Student[];
     },
+    enabled: !!selectedBatchId,
   });
 
-  // Fetch attendance for selected date
+  // Fetch attendance for selected date and batch students
   const { data: attendance, isLoading: isLoadingAttendance } = useQuery({
-    queryKey: ['attendance', format(selectedDate, 'yyyy-MM-dd')],
+    queryKey: ['attendance', format(selectedDate, 'yyyy-MM-dd'), selectedBatchId],
     queryFn: async () => {
+      const studentIds = students?.map(s => s.id) || [];
+      if (studentIds.length === 0) return [];
+      
       const { data, error } = await supabase
         .from('attendance')
         .select('*')
-        .eq('date', format(selectedDate, 'yyyy-MM-dd'));
+        .eq('date', format(selectedDate, 'yyyy-MM-dd'))
+        .in('student_id', studentIds);
       
       if (error) throw error;
       return data;
     },
+    enabled: !!selectedBatchId && !!students,
   });
 
-  // Fetch all attendance records for tracking
+  // Fetch all attendance records for tracking (for selected batch)
   const { data: allAttendance } = useQuery({
-    queryKey: ['all-attendance'],
+    queryKey: ['all-attendance', selectedBatchId],
     queryFn: async () => {
+      const studentIds = students?.map(s => s.id) || [];
+      if (studentIds.length === 0) return [];
+      
       const { data, error } = await supabase
         .from('attendance')
         .select('*')
+        .in('student_id', studentIds)
         .order('date');
       
       if (error) throw error;
       return data;
     },
+    enabled: !!selectedBatchId && !!students,
   });
 
   // Calculate attendance statistics for each student
@@ -123,13 +138,16 @@ const Attendance = () => {
     },
   });
 
-  // Delete all attendance mutation
+  // Delete all attendance mutation for selected batch
   const deleteAllAttendance = useMutation({
     mutationFn: async () => {
+      const studentIds = students?.map(s => s.id) || [];
+      if (studentIds.length === 0) return;
+      
       const { error } = await supabase
         .from('attendance')
         .delete()
-        .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all records
+        .in('student_id', studentIds);
 
       if (error) throw error;
     },
@@ -138,7 +156,7 @@ const Attendance = () => {
       queryClient.invalidateQueries({ queryKey: ['all-attendance'] });
       toast({
         title: "Success",
-        description: "All attendance data deleted successfully",
+        description: `All attendance data for ${selectedBatchName} deleted successfully`,
       });
     },
     onError: (error) => {
@@ -160,7 +178,6 @@ const Attendance = () => {
     const currentStatus = getAttendanceStatus(studentId);
     let newStatus: 'present' | 'absent' | 'late';
 
-    // Cycle through the statuses: '' -> present -> absent -> late -> ''
     switch (currentStatus) {
       case '':
         newStatus = 'present';
@@ -172,7 +189,6 @@ const Attendance = () => {
         newStatus = 'late';
         break;
       case 'late':
-        // This would reset, but since we have to choose a status, we'll go back to present
         newStatus = 'present';
         break;
       default:
@@ -195,7 +211,6 @@ const Attendance = () => {
     { title: "Late", value: lateStudents, icon: Clock, color: "bg-yellow-500/10" },
   ];
 
-  // Get color for attendance status
   const getAttendanceStatusColor = (status: string) => {
     switch (status) {
       case 'present':
@@ -208,6 +223,38 @@ const Attendance = () => {
         return 'bg-gray-400 hover:bg-gray-500';
     }
   };
+
+  const handleSelectBatch = (batchId: string, batchName: string) => {
+    setSelectedBatchId(batchId);
+    setSelectedBatchName(batchName);
+  };
+
+  // Show batch selector if no batch selected
+  if (!selectedBatchId) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container py-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <div className="space-y-8">
+              <div>
+                <h1 className="text-3xl font-semibold text-foreground">Attendance Tracking</h1>
+                <p className="text-muted-foreground mt-2">Select a batch to manage attendance</p>
+              </div>
+              <BatchSelector 
+                onSelectBatch={handleSelectBatch}
+                title="Select Batch"
+                description="Choose a batch to view and manage attendance"
+              />
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoadingStudents) {
     return (
@@ -227,9 +274,20 @@ const Attendance = () => {
         >
           <div className="space-y-8">
             <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-3xl font-semibold text-foreground">Attendance Tracking</h1>
-                <p className="text-muted-foreground mt-2">Mark and manage student attendance</p>
+              <div className="flex items-center gap-4">
+                <Button 
+                  variant="ghost" 
+                  size="icon"
+                  onClick={() => setSelectedBatchId(null)}
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+                <div>
+                  <h1 className="text-3xl font-semibold text-foreground">
+                    Attendance - {selectedBatchName}
+                  </h1>
+                  <p className="text-muted-foreground mt-2">Mark and manage student attendance</p>
+                </div>
               </div>
               <div className="flex gap-3">
                 <Dialog open={isTrackingDialogOpen} onOpenChange={setIsTrackingDialogOpen}>
@@ -241,7 +299,7 @@ const Attendance = () => {
                   </DialogTrigger>
                   <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
                     <DialogHeader>
-                      <DialogTitle>Track Student Attendance</DialogTitle>
+                      <DialogTitle>Track Student Attendance - {selectedBatchName}</DialogTitle>
                     </DialogHeader>
                     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2 mt-4">
                       {students?.map((student) => {
@@ -282,7 +340,7 @@ const Attendance = () => {
                     <AlertDialogHeader>
                       <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        This action cannot be undone. This will permanently delete all attendance records for all students.
+                        This action cannot be undone. This will permanently delete all attendance records for {selectedBatchName}.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -330,35 +388,39 @@ const Attendance = () => {
                   Attendance for {format(selectedDate, 'MMMM d, yyyy')}
                 </h2>
                 <div className="space-y-4">
-                  {students?.map((student) => (
-                    <div
-                      key={student.id}
-                      className="flex items-center justify-between p-4 border border-border rounded-lg hover:border-primary/50 transition-colors bg-card/50"
-                    >
-                      <div>
-                        <p className="font-medium text-foreground">{student.full_name}</p>
-                        <p className="text-sm text-muted-foreground">ID: {student.roll_number}</p>
-                      </div>
-                      <button
-                        onClick={() => handleAttendanceClick(student.id)}
-                        className={cn(
-                          "w-10 h-10 rounded-full transition-colors flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-background focus:ring-primary",
-                          getAttendanceStatusColor(getAttendanceStatus(student.id))
-                        )}
-                        aria-label={`Mark ${student.full_name} as ${getAttendanceStatus(student.id) || 'unmarked'}`}
+                  {students?.length === 0 ? (
+                    <p className="text-center text-muted-foreground py-8">No students in this batch</p>
+                  ) : (
+                    students?.map((student) => (
+                      <div
+                        key={student.id}
+                        className="flex items-center justify-between p-4 border border-border rounded-lg hover:border-primary/50 transition-colors bg-card/50"
                       >
-                        {getAttendanceStatus(student.id) === 'present' && (
-                          <UserCheck className="h-5 w-5 text-white" />
-                        )}
-                        {getAttendanceStatus(student.id) === 'absent' && (
-                          <UserX className="h-5 w-5 text-white" />
-                        )}
-                        {getAttendanceStatus(student.id) === 'late' && (
-                          <Clock className="h-5 w-5 text-white" />
-                        )}
-                      </button>
-                    </div>
-                  ))}
+                        <div>
+                          <p className="font-medium text-foreground">{student.full_name}</p>
+                          <p className="text-sm text-muted-foreground">ID: {student.roll_number}</p>
+                        </div>
+                        <button
+                          onClick={() => handleAttendanceClick(student.id)}
+                          className={cn(
+                            "w-10 h-10 rounded-full transition-colors flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-background focus:ring-primary",
+                            getAttendanceStatusColor(getAttendanceStatus(student.id))
+                          )}
+                          aria-label={`Mark ${student.full_name} as ${getAttendanceStatus(student.id) || 'unmarked'}`}
+                        >
+                          {getAttendanceStatus(student.id) === 'present' && (
+                            <UserCheck className="h-5 w-5 text-white" />
+                          )}
+                          {getAttendanceStatus(student.id) === 'absent' && (
+                            <UserX className="h-5 w-5 text-white" />
+                          )}
+                          {getAttendanceStatus(student.id) === 'late' && (
+                            <Clock className="h-5 w-5 text-white" />
+                          )}
+                        </button>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </div>

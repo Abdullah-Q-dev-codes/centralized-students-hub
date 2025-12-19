@@ -182,6 +182,7 @@ export type Database = {
       }
       timetable: {
         Row: {
+          batch_id: string | null
           created_at: string | null
           day_id: number
           id: string
@@ -189,6 +190,7 @@ export type Database = {
           subject: string
         }
         Insert: {
+          batch_id?: string | null
           created_at?: string | null
           day_id: number
           id?: string
@@ -196,13 +198,22 @@ export type Database = {
           subject?: string
         }
         Update: {
+          batch_id?: string | null
           created_at?: string | null
           day_id?: number
           id?: string
           slot_id?: number
           subject?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "timetable_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "batches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
