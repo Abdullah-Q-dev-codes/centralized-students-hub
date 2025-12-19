@@ -10,6 +10,7 @@ import Marks from "./pages/Marks";
 import StudentManagement from "./pages/StudentManagement";
 import NotFound from "./pages/NotFound";
 import Timetable from "./pages/Timetable";
+import Batches from "./pages/Batches";
 
 const queryClient = new QueryClient();
 
@@ -25,6 +26,7 @@ const App = () => {
           <Route path="/marks" element={<Marks />} />
           <Route path="/student-management" element={<StudentManagement />} />
           <Route path="/timetable" element={<Timetable />} />
+          <Route path="/batches" element={<Batches />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <Toaster />
