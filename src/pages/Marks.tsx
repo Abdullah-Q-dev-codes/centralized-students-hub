@@ -1,6 +1,5 @@
-
 import { useState, useEffect } from "react";
-import { Edit2, Plus, Save } from "lucide-react";
+import { Plus, Save, ArrowLeft } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -30,6 +29,7 @@ import {
   FormLabel,
 } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
+import { BatchSelector } from "@/components/BatchSelector";
 
 interface StudentMarks {
   assignment: number;
@@ -43,6 +43,8 @@ const Marks = () => {
   const [isAddSubjectDialogOpen, setIsAddSubjectDialogOpen] = useState(false);
   const [editedMarks, setEditedMarks] = useState<Record<string, StudentMarks>>({});
   const [subjectsList, setSubjectsList] = useState<string[]>([]);
+  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
+  const [selectedBatchName, setSelectedBatchName] = useState<string>("");
 
   // Form for adding a new subject
   const form = useForm({
@@ -67,9 +69,7 @@ const Marks = () => {
       return [];
     }
 
-    // Extract unique subject names
     const uniqueSubjects = [...new Set(data.map(item => item.subject_name))];
-    
     return uniqueSubjects;
   };
 
@@ -79,11 +79,9 @@ const Marks = () => {
       const subjects = await fetchSubjects();
       setSubjectsList(subjects);
       
-      // Set default subject if list is not empty
       if (subjects.length > 0) {
         setSubjectName(subjects[0]);
       } else {
-        // If no subjects exist, initialize with a default subject
         setSubjectName("Subject 1");
         setSubjectsList(["Subject 1"]);
       }
@@ -92,11 +90,11 @@ const Marks = () => {
     loadSubjects();
   }, []);
 
-  // Query to fetch students and their marks for the selected subject
+  // Query to fetch students and their marks for the selected subject and batch
   const { data: students, isLoading, refetch } = useQuery({
-    queryKey: ['students-marks', subjectName],
+    queryKey: ['students-marks', subjectName, selectedBatchId],
     queryFn: async () => {
-      if (!subjectName) return [];
+      if (!subjectName || !selectedBatchId) return [];
       
       const { data, error } = await supabase
         .from('students')
@@ -105,6 +103,7 @@ const Marks = () => {
           subject_marks(*)
         `)
         .eq('status', 'active')
+        .eq('batch_id', selectedBatchId)
         .order('full_name');
 
       if (error) {
@@ -117,7 +116,6 @@ const Marks = () => {
       }
 
       const studentsWithMarks = data.map(student => {
-        // Filter marks for current subject
         const subjectMarks = student.subject_marks?.filter(m => 
           m.subject_name === subjectName
         ) || [];
@@ -128,7 +126,6 @@ const Marks = () => {
           regularity: subjectMarks.find(m => m.mark_category === 'regularity')?.marks || 0,
         };
         
-        // Initialize edited marks for this student
         if (!editedMarks[student.id]) {
           setEditedMarks(prev => ({
             ...prev,
@@ -144,13 +141,13 @@ const Marks = () => {
 
       return studentsWithMarks;
     },
-    enabled: !!subjectName, // Only run when we have a subject name
+    enabled: !!subjectName && !!selectedBatchId,
   });
 
   // Handle switching between subjects
   const handleSubjectChange = (value: string) => {
     setSubjectName(value);
-    setEditedMarks({}); // Reset edited marks when changing subjects
+    setEditedMarks({});
   };
 
   // Handle adding a new subject
@@ -175,16 +172,9 @@ const Marks = () => {
       return;
     }
     
-    // Add the new subject to the list
     setSubjectsList(prev => [...prev, newSubject]);
-    
-    // Switch to the new subject
     setSubjectName(newSubject);
-    
-    // Close the dialog
     setIsAddSubjectDialogOpen(false);
-    
-    // Reset the form
     form.reset();
     
     toast({
@@ -231,7 +221,6 @@ const Marks = () => {
       return;
     }
 
-    // Save all marks for the student in the current subject
     try {
       const updates = categories.map(category => ({
         student_id: studentId,
@@ -253,7 +242,7 @@ const Marks = () => {
         description: "Marks updated successfully",
       });
       
-      refetch(); // Refresh the data
+      refetch();
     } catch (error) {
       toast({
         title: "Error",
@@ -263,18 +252,62 @@ const Marks = () => {
     }
   };
 
+  const handleSelectBatch = (batchId: string, batchName: string) => {
+    setSelectedBatchId(batchId);
+    setSelectedBatchName(batchName);
+    setEditedMarks({});
+  };
+
+  // Show batch selector if no batch selected
+  if (!selectedBatchId) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container py-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <div className="space-y-8">
+              <div>
+                <h1 className="text-3xl font-semibold text-foreground">Student Marks</h1>
+                <p className="text-muted-foreground mt-2">Select a batch to manage marks</p>
+              </div>
+              <BatchSelector 
+                onSelectBatch={handleSelectBatch}
+                title="Select Batch"
+                description="Choose a batch to view and manage student marks"
+              />
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
-      <div className="container">
+      <div className="container py-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
           <div className="space-y-8">
-            <div>
-              <h1 className="text-3xl font-semibold text-foreground">Student Marks</h1>
-              <p className="text-muted-foreground mt-2">Manage and track student marks for different subjects</p>
+            <div className="flex items-center gap-4">
+              <Button 
+                variant="ghost" 
+                size="icon"
+                onClick={() => setSelectedBatchId(null)}
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <div>
+                <h1 className="text-3xl font-semibold text-foreground">
+                  Marks - {selectedBatchName}
+                </h1>
+                <p className="text-muted-foreground mt-2">Manage and track student marks</p>
+              </div>
             </div>
 
             <div className="bg-card p-6 rounded-xl shadow-sm border border-border">
@@ -357,7 +390,7 @@ const Marks = () => {
                     ) : students?.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="text-center py-4 text-muted-foreground">
-                          No students found
+                          No students found in this batch
                         </td>
                       </tr>
                     ) : (
