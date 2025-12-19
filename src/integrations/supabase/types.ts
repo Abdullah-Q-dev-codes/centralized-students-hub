@@ -53,6 +53,27 @@ export type Database = {
           },
         ]
       }
+      batches: {
+        Row: {
+          created_at: string | null
+          id: string
+          name: string
+          year: number
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          name: string
+          year: number
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          name?: string
+          year?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           attendance: number
@@ -79,6 +100,7 @@ export type Database = {
       }
       students: {
         Row: {
+          batch_id: string | null
           created_at: string | null
           email: string
           enrollment_date: string
@@ -90,6 +112,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          batch_id?: string | null
           created_at?: string | null
           email: string
           enrollment_date?: string
@@ -101,6 +124,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          batch_id?: string | null
           created_at?: string | null
           email?: string
           enrollment_date?: string
@@ -111,7 +135,15 @@ export type Database = {
           status?: Database["public"]["Enums"]["student_status"]
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "students_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "batches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       subject_marks: {
         Row: {

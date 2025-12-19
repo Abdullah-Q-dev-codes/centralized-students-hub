@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { Users, UserPlus, Calendar, GraduationCap, Edit2, Table } from "lucide-react";
+import { Users, UserPlus, Calendar, GraduationCap, Edit2, Table, Layers } from "lucide-react";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import type { Student } from "@/types/database.types";
@@ -19,6 +19,7 @@ const Index = () => {
   const [stats, setStats] = useState({
     totalStudents: 0,
     newEnrollments: 0,
+    totalBatches: 0,
   });
 
   const { data: students, isLoading: isLoadingStudents } = useQuery({
@@ -61,9 +62,14 @@ const Index = () => {
           .select('*', { count: 'exact', head: true })
           .gte('enrollment_date', thirtyDaysAgo.toISOString());
 
+        const { count: totalBatches } = await supabase
+          .from('batches')
+          .select('*', { count: 'exact', head: true });
+
         setStats({
           totalStudents: totalStudents || 0,
           newEnrollments: newEnrollments || 0,
+          totalBatches: totalBatches || 0,
         });
       } catch (error) {
         console.error('Error fetching stats:', error);
@@ -75,6 +81,7 @@ const Index = () => {
 
   const statsCards = [
     { title: "Total Students", value: stats.totalStudents.toLocaleString(), icon: Users },
+    { title: "Total Batches", value: stats.totalBatches.toLocaleString(), icon: Layers },
     { title: "New Enrollments", value: stats.newEnrollments.toLocaleString(), icon: UserPlus },
   ];
 
@@ -91,6 +98,10 @@ const Index = () => {
               <h1 className="text-3xl font-semibold text-foreground">Dashboard</h1>
               <div className="flex flex-wrap items-center gap-3">
                 <SearchBar value={searchQuery} onChange={setSearchQuery} />
+                <Button onClick={() => navigate("/batches")} variant="outline">
+                  <Layers className="h-4 w-4 mr-2" />
+                  Batches
+                </Button>
                 <Button onClick={() => navigate("/marks")} variant="outline">
                   <GraduationCap className="h-4 w-4 mr-2" />
                   Marks
@@ -114,7 +125,7 @@ const Index = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {statsCards.map((stat) => (
                 <StatsCard key={stat.title} {...stat} />
               ))}
@@ -135,3 +146,4 @@ const Index = () => {
 };
 
 export default Index;
+

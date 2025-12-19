@@ -9,6 +9,14 @@ export interface Student {
   status: 'active' | 'graduated' | 'withdrawn' | 'suspended';
   created_at: string;
   updated_at: string;
+  batch_id: string | null;
+}
+
+export interface Batch {
+  id: string;
+  name: string;
+  year: number;
+  created_at: string;
 }
 
 export interface Attendance {
