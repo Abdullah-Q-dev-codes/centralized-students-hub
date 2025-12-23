@@ -37,8 +37,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-// Period attendance type for each student
-type PeriodStatus = 'present' | 'absent' | null;
+// Period attendance type for each student (3 states + null)
+type PeriodStatus = 'present' | 'absent' | 'late' | null;
 
 interface StudentPeriodAttendance {
   [studentId: string]: PeriodStatus[];
@@ -146,13 +146,14 @@ const Attendance = () => {
     }
   };
 
-  // Toggle period attendance for a student
+  // Toggle period attendance for a student (3-tap: present → absent → late → null)
   const togglePeriodAttendance = (studentId: string, periodIndex: number) => {
     setPeriodAttendance(prev => {
       const current = prev[studentId] || Array(periodCount).fill(null);
       const newStatus: PeriodStatus = 
         current[periodIndex] === null ? 'present' :
-        current[periodIndex] === 'present' ? 'absent' : null;
+        current[periodIndex] === 'present' ? 'absent' :
+        current[periodIndex] === 'absent' ? 'late' : null;
       
       const updated = [...current];
       updated[periodIndex] = newStatus;
@@ -182,19 +183,31 @@ const Attendance = () => {
     return periods.filter(p => p === 'present').length;
   };
 
+  // Calculate late periods for a student
+  const getLatePeriods = (studentId: string): number => {
+    const periods = periodAttendance[studentId] || [];
+    return periods.filter(p => p === 'late').length;
+  };
+
   // Save attendance mutation
   const saveAttendance = useMutation({
     mutationFn: async () => {
       const records = Object.entries(periodAttendance).map(([studentId, periods]) => {
         const presentCount = periods.filter(p => p === 'present').length;
+        const lateCount = periods.filter(p => p === 'late').length;
         const totalMarked = periods.filter(p => p !== null).length;
+        
+        // Calculate effective present hours (3 late = 1 absent)
+        const effectivePresent = presentCount + Math.floor(lateCount / 3) * 2;
         
         // Determine overall status based on periods
         let status: 'present' | 'absent' | 'late' = 'absent';
         if (presentCount === totalMarked && totalMarked > 0) {
           status = 'present';
-        } else if (presentCount > 0) {
-          status = 'late'; // Partially present
+        } else if (lateCount > 0 && presentCount === 0) {
+          status = 'late';
+        } else if (presentCount > 0 || lateCount > 0) {
+          status = 'late'; // Mixed or partial
         }
         
         return {
@@ -409,8 +422,8 @@ const Attendance = () => {
             </div>
           </div>
 
-          {/* Date Selection & Period Controls */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Date Selection - Top */}
+          <div className="grid gap-4 sm:grid-cols-2">
             {/* Calendar Dropdown */}
             <div className="bg-card border border-border rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-3">
@@ -468,81 +481,9 @@ const Attendance = () => {
                 )}
               </div>
             </div>
-
-            {/* Period Controls */}
-            <div className="bg-card border border-border rounded-2xl p-5 sm:col-span-2 lg:col-span-1">
-              <div className="flex items-center gap-2 mb-3">
-                <Users className="h-5 w-5 text-primary" />
-                <h3 className="font-semibold text-foreground">Periods</h3>
-              </div>
-              <div className="flex items-center justify-between bg-secondary/50 rounded-xl p-4">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setPeriodCount(prev => Math.max(1, prev - 1))}
-                  disabled={periodCount <= 1}
-                  className="h-10 w-10 rounded-full"
-                >
-                  <Minus className="h-4 w-4" />
-                </Button>
-                <div className="text-center">
-                  <p className="text-3xl font-bold text-foreground">{periodCount}</p>
-                  <p className="text-xs text-muted-foreground">Hours/Periods</p>
-                </div>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setPeriodCount(prev => Math.min(10, prev + 1))}
-                  disabled={periodCount >= 10}
-                  className="h-10 w-10 rounded-full"
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
           </div>
 
-          {/* Stats Row */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
-              <div className="p-2.5 rounded-lg bg-primary/10">
-                <Users className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Total</p>
-                <p className="text-xl font-bold text-foreground">{totalStudents}</p>
-              </div>
-            </div>
-            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
-              <div className="p-2.5 rounded-lg bg-green-500/10">
-                <UserCheck className="h-5 w-5 text-green-500" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Marked</p>
-                <p className="text-xl font-bold text-foreground">{markedStudents}</p>
-              </div>
-            </div>
-            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
-              <div className="p-2.5 rounded-lg bg-yellow-500/10">
-                <AlertCircle className="h-5 w-5 text-yellow-500" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Pending</p>
-                <p className="text-xl font-bold text-foreground">{totalStudents - markedStudents}</p>
-              </div>
-            </div>
-            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
-              <div className="p-2.5 rounded-lg bg-blue-500/10">
-                <Clock className="h-5 w-5 text-blue-500" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Periods</p>
-                <p className="text-xl font-bold text-foreground">{periodCount}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Attendance Table */}
+          {/* Attendance Table - Middle (Main Section) */}
           <div className="bg-card border border-border rounded-2xl overflow-hidden">
             <div className="p-4 border-b border-border flex items-center justify-between">
               <h2 className="font-semibold text-foreground">
@@ -572,7 +513,7 @@ const Attendance = () => {
               <div className="w-24 text-center">Actions</div>
             </div>
 
-            <ScrollArea className="h-[500px]">
+            <ScrollArea className="h-[400px]">
               <div className="divide-y divide-border">
                 {students?.length === 0 ? (
                   <div className="p-8 text-center text-muted-foreground">
@@ -584,6 +525,7 @@ const Attendance = () => {
                     {students?.map((student, idx) => {
                       const periods = periodAttendance[student.id] || Array(periodCount).fill(null);
                       const presentCount = getPresentPeriods(student.id);
+                      const lateCount = getLatePeriods(student.id);
                       
                       return (
                         <motion.div
@@ -600,9 +542,16 @@ const Attendance = () => {
                                 <p className="font-medium text-foreground">{student.full_name}</p>
                                 <p className="text-xs text-muted-foreground">Roll: {student.roll_number}</p>
                               </div>
-                              <Badge variant="outline" className="text-xs">
-                                {presentCount}/{periodCount} Present
-                              </Badge>
+                              <div className="flex gap-1">
+                                <Badge variant="outline" className="text-xs text-green-500">
+                                  {presentCount}P
+                                </Badge>
+                                {lateCount > 0 && (
+                                  <Badge variant="outline" className="text-xs text-yellow-500">
+                                    {lateCount}L
+                                  </Badge>
+                                )}
+                              </div>
                             </div>
                             <div className="flex flex-wrap gap-2">
                               {periods.map((status, periodIdx) => (
@@ -613,6 +562,7 @@ const Attendance = () => {
                                     "h-10 w-10 rounded-lg flex items-center justify-center text-xs font-medium transition-all",
                                     status === 'present' && "bg-green-500 text-white",
                                     status === 'absent' && "bg-red-500 text-white",
+                                    status === 'late' && "bg-yellow-500 text-white",
                                     status === null && "bg-secondary border border-border text-muted-foreground hover:border-primary/50"
                                   )}
                                 >
@@ -663,11 +613,13 @@ const Attendance = () => {
                                     "h-9 w-9 rounded-lg flex items-center justify-center transition-all",
                                     status === 'present' && "bg-green-500 text-white shadow-lg shadow-green-500/20",
                                     status === 'absent' && "bg-red-500 text-white shadow-lg shadow-red-500/20",
+                                    status === 'late' && "bg-yellow-500 text-white shadow-lg shadow-yellow-500/20",
                                     status === null && "bg-secondary border border-border hover:border-primary/50 hover:bg-secondary/80"
                                   )}
                                 >
                                   {status === 'present' && <Check className="h-4 w-4" />}
                                   {status === 'absent' && <X className="h-4 w-4" />}
+                                  {status === 'late' && <Clock className="h-4 w-4" />}
                                 </button>
                               </div>
                             ))}
@@ -698,6 +650,80 @@ const Attendance = () => {
                 )}
               </div>
             </ScrollArea>
+          </div>
+
+          {/* Stats Row - Below Students */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-primary/10">
+                <Users className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Total</p>
+                <p className="text-xl font-bold text-foreground">{totalStudents}</p>
+              </div>
+            </div>
+            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-green-500/10">
+                <UserCheck className="h-5 w-5 text-green-500" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Marked</p>
+                <p className="text-xl font-bold text-foreground">{markedStudents}</p>
+              </div>
+            </div>
+            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-yellow-500/10">
+                <AlertCircle className="h-5 w-5 text-yellow-500" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Pending</p>
+                <p className="text-xl font-bold text-foreground">{totalStudents - markedStudents}</p>
+              </div>
+            </div>
+            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-blue-500/10">
+                <Clock className="h-5 w-5 text-blue-500" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Periods</p>
+                <p className="text-xl font-bold text-foreground">{periodCount}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Period Controls - Bottom */}
+          <div className="bg-card border border-border rounded-2xl p-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Users className="h-5 w-5 text-primary" />
+                <h3 className="font-semibold text-foreground">Adjust Periods</h3>
+              </div>
+              <div className="flex items-center gap-4">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setPeriodCount(prev => Math.max(1, prev - 1))}
+                  disabled={periodCount <= 1}
+                  className="h-10 w-10 rounded-full"
+                >
+                  <Minus className="h-4 w-4" />
+                </Button>
+                <div className="text-center min-w-[60px]">
+                  <p className="text-2xl font-bold text-foreground">{periodCount}</p>
+                  <p className="text-xs text-muted-foreground">Periods</p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setPeriodCount(prev => Math.min(10, prev + 1))}
+                  disabled={periodCount >= 10}
+                  className="h-10 w-10 rounded-full"
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
           </div>
         </motion.div>
       </div>
