@@ -422,8 +422,8 @@ const Attendance = () => {
             </div>
           </div>
 
-          {/* Date Selection - Top */}
-          <div className="grid gap-4 sm:grid-cols-2">
+          {/* Top Section - Date Selection & Stats */}
+          <div className="grid gap-4 lg:grid-cols-3">
             {/* Calendar Dropdown */}
             <div className="bg-card border border-border rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-3">
@@ -481,9 +481,81 @@ const Attendance = () => {
                 )}
               </div>
             </div>
+
+            {/* Period Controls */}
+            <div className="bg-card border border-border rounded-2xl p-5">
+              <div className="flex items-center gap-2 mb-3">
+                <Users className="h-5 w-5 text-primary" />
+                <h3 className="font-semibold text-foreground">Periods</h3>
+              </div>
+              <div className="flex items-center justify-center gap-4 bg-secondary/50 rounded-xl p-4">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setPeriodCount(prev => Math.max(1, prev - 1))}
+                  disabled={periodCount <= 1}
+                  className="h-10 w-10 rounded-full"
+                >
+                  <Minus className="h-4 w-4" />
+                </Button>
+                <div className="text-center min-w-[60px]">
+                  <p className="text-3xl font-bold text-foreground">{periodCount}</p>
+                  <p className="text-xs text-muted-foreground">Periods</p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setPeriodCount(prev => Math.min(10, prev + 1))}
+                  disabled={periodCount >= 10}
+                  className="h-10 w-10 rounded-full"
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
           </div>
 
-          {/* Attendance Table - Middle (Main Section) */}
+          {/* Stats Row */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-primary/10">
+                <Users className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Total</p>
+                <p className="text-xl font-bold text-foreground">{totalStudents}</p>
+              </div>
+            </div>
+            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-green-500/10">
+                <UserCheck className="h-5 w-5 text-green-500" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Marked</p>
+                <p className="text-xl font-bold text-foreground">{markedStudents}</p>
+              </div>
+            </div>
+            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-yellow-500/10">
+                <AlertCircle className="h-5 w-5 text-yellow-500" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Pending</p>
+                <p className="text-xl font-bold text-foreground">{totalStudents - markedStudents}</p>
+              </div>
+            </div>
+            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-blue-500/10">
+                <Clock className="h-5 w-5 text-blue-500" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Periods</p>
+                <p className="text-xl font-bold text-foreground">{periodCount}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Attendance Table */}
           <div className="bg-card border border-border rounded-2xl overflow-hidden">
             <div className="p-4 border-b border-border flex items-center justify-between">
               <h2 className="font-semibold text-foreground">
@@ -650,80 +722,6 @@ const Attendance = () => {
                 )}
               </div>
             </ScrollArea>
-          </div>
-
-          {/* Stats Row - Below Students */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
-              <div className="p-2.5 rounded-lg bg-primary/10">
-                <Users className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Total</p>
-                <p className="text-xl font-bold text-foreground">{totalStudents}</p>
-              </div>
-            </div>
-            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
-              <div className="p-2.5 rounded-lg bg-green-500/10">
-                <UserCheck className="h-5 w-5 text-green-500" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Marked</p>
-                <p className="text-xl font-bold text-foreground">{markedStudents}</p>
-              </div>
-            </div>
-            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
-              <div className="p-2.5 rounded-lg bg-yellow-500/10">
-                <AlertCircle className="h-5 w-5 text-yellow-500" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Pending</p>
-                <p className="text-xl font-bold text-foreground">{totalStudents - markedStudents}</p>
-              </div>
-            </div>
-            <div className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
-              <div className="p-2.5 rounded-lg bg-blue-500/10">
-                <Clock className="h-5 w-5 text-blue-500" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Periods</p>
-                <p className="text-xl font-bold text-foreground">{periodCount}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Period Controls - Bottom */}
-          <div className="bg-card border border-border rounded-2xl p-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-primary" />
-                <h3 className="font-semibold text-foreground">Adjust Periods</h3>
-              </div>
-              <div className="flex items-center gap-4">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setPeriodCount(prev => Math.max(1, prev - 1))}
-                  disabled={periodCount <= 1}
-                  className="h-10 w-10 rounded-full"
-                >
-                  <Minus className="h-4 w-4" />
-                </Button>
-                <div className="text-center min-w-[60px]">
-                  <p className="text-2xl font-bold text-foreground">{periodCount}</p>
-                  <p className="text-xs text-muted-foreground">Periods</p>
-                </div>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setPeriodCount(prev => Math.min(10, prev + 1))}
-                  disabled={periodCount >= 10}
-                  className="h-10 w-10 rounded-full"
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
           </div>
         </motion.div>
       </div>
