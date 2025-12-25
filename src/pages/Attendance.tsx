@@ -423,7 +423,7 @@ const Attendance = () => {
           </div>
 
           {/* Top Section - Date Selection & Stats */}
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {/* Calendar Dropdown */}
             <div className="bg-card border border-border rounded-2xl p-5">
               <div className="flex items-center gap-2 mb-3">
@@ -483,7 +483,7 @@ const Attendance = () => {
             </div>
 
             {/* Period Controls */}
-            <div className="bg-card border border-border rounded-2xl p-5">
+            <div className="bg-card border border-border rounded-2xl p-5 sm:col-span-2 lg:col-span-1">
               <div className="flex items-center gap-2 mb-3">
                 <Users className="h-5 w-5 text-primary" />
                 <h3 className="font-semibold text-foreground">Periods</h3>
