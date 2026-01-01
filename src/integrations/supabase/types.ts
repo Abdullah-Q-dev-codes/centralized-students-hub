@@ -180,6 +180,83 @@ export type Database = {
           },
         ]
       }
+      test_results: {
+        Row: {
+          created_at: string | null
+          id: string
+          marks: number
+          student_id: string
+          test_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          marks?: number
+          student_id: string
+          test_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          marks?: number
+          student_id?: string
+          test_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_results_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_results_test_id_fkey"
+            columns: ["test_id"]
+            isOneToOne: false
+            referencedRelation: "tests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tests: {
+        Row: {
+          batch_id: string | null
+          created_at: string | null
+          id: string
+          max_marks: number
+          subject_name: string
+          test_name: string
+        }
+        Insert: {
+          batch_id?: string | null
+          created_at?: string | null
+          id?: string
+          max_marks?: number
+          subject_name: string
+          test_name: string
+        }
+        Update: {
+          batch_id?: string | null
+          created_at?: string | null
+          id?: string
+          max_marks?: number
+          subject_name?: string
+          test_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tests_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "batches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       timetable: {
         Row: {
           batch_id: string | null
