@@ -178,12 +178,13 @@ const Marks = () => {
           m.subject_name === subjectName
         ) || [];
         
+        // Cast to any because the database enum has been extended with new values
         const marks = {
-          task1: subjectMarks.find(m => m.mark_category === 'task1')?.marks || 0,
-          task2: subjectMarks.find(m => m.mark_category === 'task2')?.marks || 0,
-          test1: subjectMarks.find(m => m.mark_category === 'test1')?.marks || 0,
-          test2: subjectMarks.find(m => m.mark_category === 'test2')?.marks || 0,
-          regularity: subjectMarks.find(m => m.mark_category === 'regularity')?.marks || 0,
+          task1: subjectMarks.find(m => (m.mark_category as string) === 'task1')?.marks || 0,
+          task2: subjectMarks.find(m => (m.mark_category as string) === 'task2')?.marks || 0,
+          test1: subjectMarks.find(m => (m.mark_category as string) === 'test1')?.marks || 0,
+          test2: subjectMarks.find(m => (m.mark_category as string) === 'test2')?.marks || 0,
+          regularity: subjectMarks.find(m => (m.mark_category as string) === 'regularity')?.marks || 0,
         };
         
         if (!editedMarks[student.id]) {
@@ -325,10 +326,11 @@ const Marks = () => {
     }
 
     try {
+      // Cast mark_category to any because the database enum has been extended
       const updates = categories.map(category => ({
         student_id: studentId,
         subject_name: subjectName,
-        mark_category: category,
+        mark_category: category as unknown as "assignment" | "cia_test" | "regularity",
         marks: studentMarks[category]
       }));
 
