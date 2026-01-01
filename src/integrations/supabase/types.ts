@@ -301,7 +301,14 @@ export type Database = {
     }
     Enums: {
       attendance_status: "present" | "absent" | "late"
-      mark_category: "assignment" | "cia_test" | "regularity"
+      mark_category:
+        | "assignment"
+        | "cia_test"
+        | "regularity"
+        | "task1"
+        | "task2"
+        | "test1"
+        | "test2"
       student_status: "active" | "graduated" | "withdrawn" | "suspended"
       user_role: "student" | "staff"
     }
@@ -432,7 +439,15 @@ export const Constants = {
   public: {
     Enums: {
       attendance_status: ["present", "absent", "late"],
-      mark_category: ["assignment", "cia_test", "regularity"],
+      mark_category: [
+        "assignment",
+        "cia_test",
+        "regularity",
+        "task1",
+        "task2",
+        "test1",
+        "test2",
+      ],
       student_status: ["active", "graduated", "withdrawn", "suspended"],
       user_role: ["student", "staff"],
     },
