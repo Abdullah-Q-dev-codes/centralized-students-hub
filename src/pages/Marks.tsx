@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Plus, Save, ArrowLeft, Edit2, Trash2, BarChart3, BookOpen, ClipboardList, TrendingUp, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Save, ArrowLeft, Edit2, Trash2, BarChart3, BookOpen, ClipboardList, TrendingUp, ChevronDown, ChevronUp, AlertTriangle, CheckCircle } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,19 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogClose,
+  DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Select,
   SelectContent,
@@ -83,9 +95,12 @@ const Marks = () => {
   const [isAddSubjectDialogOpen, setIsAddSubjectDialogOpen] = useState(false);
   const [isAddTestDialogOpen, setIsAddTestDialogOpen] = useState(false);
   const [isEditTestDialogOpen, setIsEditTestDialogOpen] = useState(false);
+  const [isDeleteTestDialogOpen, setIsDeleteTestDialogOpen] = useState(false);
+  const [testToDelete, setTestToDelete] = useState<Test | null>(null);
   const [editingTest, setEditingTest] = useState<Test | null>(null);
   const [editedMarks, setEditedMarks] = useState<Record<string, StudentMarks>>({});
   const [testResults, setTestResults] = useState<Record<string, Record<string, number>>>({});
+  const [savedTestResults, setSavedTestResults] = useState<Record<string, Record<string, boolean>>>({});
   const [subjectsList, setSubjectsList] = useState<string[]>([]);
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
   const [selectedBatchName, setSelectedBatchName] = useState<string>("");
@@ -438,6 +453,15 @@ const Marks = () => {
 
       if (error) throw error;
 
+      // Mark as saved
+      setSavedTestResults(prev => ({
+        ...prev,
+        [testId]: {
+          ...prev[testId],
+          [studentId]: true
+        }
+      }));
+
       toast({ title: "Success", description: "Test result saved" });
       refetchTestResults();
     } catch (error) {
@@ -454,6 +478,14 @@ const Marks = () => {
         [studentId]: numValue
       }
     }));
+    // Reset saved state when value changes
+    setSavedTestResults(prev => ({
+      ...prev,
+      [testId]: {
+        ...prev[testId],
+        [studentId]: false
+      }
+    }));
   };
 
   const handleSelectBatch = (batchId: string, batchName: string) => {
@@ -461,6 +493,20 @@ const Marks = () => {
     setSelectedBatchName(batchName);
     setEditedMarks({});
     setTestResults({});
+    setSavedTestResults({});
+  };
+
+  const handleDeleteTest = (test: Test) => {
+    setTestToDelete(test);
+    setIsDeleteTestDialogOpen(true);
+  };
+
+  const confirmDeleteTest = () => {
+    if (testToDelete) {
+      deleteTestMutation.mutate(testToDelete.id);
+      setIsDeleteTestDialogOpen(false);
+      setTestToDelete(null);
+    }
   };
 
   const openEditTest = (test: Test) => {
@@ -913,7 +959,7 @@ const Marks = () => {
                                 size="icon"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  deleteTestMutation.mutate(test.id);
+                                  handleDeleteTest(test);
                                 }}
                               >
                                 <Trash2 className="h-4 w-4 text-destructive" />
@@ -965,13 +1011,23 @@ const Marks = () => {
                                             />
                                           </TableCell>
                                           <TableCell className="text-center">
-                                            <Button
-                                              size="sm"
-                                              variant="outline"
-                                              onClick={() => saveTestResult(test.id, student.id, testResults[test.id]?.[student.id] ?? 0)}
-                                            >
-                                              <Save className="h-3 w-3" />
-                                            </Button>
+                                            {savedTestResults[test.id]?.[student.id] ? (
+                                              <Button
+                                                size="sm"
+                                                className="bg-green-600 hover:bg-green-700 text-white"
+                                                onClick={() => saveTestResult(test.id, student.id, testResults[test.id]?.[student.id] ?? 0)}
+                                              >
+                                                <CheckCircle className="h-3 w-3" />
+                                              </Button>
+                                            ) : (
+                                              <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => saveTestResult(test.id, student.id, testResults[test.id]?.[student.id] ?? 0)}
+                                              >
+                                                <Save className="h-3 w-3" />
+                                              </Button>
+                                            )}
                                           </TableCell>
                                         </TableRow>
                                       ))}
@@ -1038,6 +1094,32 @@ const Marks = () => {
                     </Form>
                   </DialogContent>
                 </Dialog>
+
+                {/* Delete Test Confirmation Dialog */}
+                <AlertDialog open={isDeleteTestDialogOpen} onOpenChange={setIsDeleteTestDialogOpen}>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle className="flex items-center gap-2">
+                        <AlertTriangle className="h-5 w-5 text-destructive" />
+                        Delete Test
+                      </AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Are you sure you want to delete "<strong>{testToDelete?.test_name}</strong>"? 
+                        This will permanently remove all student marks associated with this test. 
+                        This action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel onClick={() => setTestToDelete(null)}>Cancel</AlertDialogCancel>
+                      <AlertDialogAction 
+                        onClick={confirmDeleteTest}
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      >
+                        Delete Test
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </TabsContent>
 
               {/* Track Performance Tab */}
