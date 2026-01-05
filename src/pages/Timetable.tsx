@@ -545,52 +545,20 @@ const Timetable = () => {
                         <Table>
                           <TableHeader>
                             <TableRow className="bg-muted/30">
-                              <TableHead className="w-[150px] font-semibold">
+                              <TableHead className="w-[120px] font-semibold">
                                 <div className="flex items-center gap-2">
-                                  <Clock className="h-4 w-4 text-primary" />
-                                  <span>Time</span>
+                                  <Calendar className="h-4 w-4 text-primary" />
+                                  <span>Day</span>
                                 </div>
                               </TableHead>
-                              {days.map((day) => (
-                                <TableHead key={day.id} className="text-center font-semibold min-w-[120px]">
-                                  {editingDay === day.id ? (
-                                    <div className="flex items-center gap-1">
-                                      <Input
-                                        value={tempDayValue}
-                                        onChange={(e) => setTempDayValue(e.target.value)}
-                                        className="h-8 text-center text-sm"
-                                        autoFocus
-                                      />
-                                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => saveDayEdit(day.id)}>
-                                        <Check className="h-3 w-3 text-green-600" />
-                                      </Button>
-                                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditingDay(null)}>
-                                        <X className="h-3 w-3 text-red-600" />
-                                      </Button>
-                                    </div>
-                                  ) : (
-                                    <div 
-                                      className="flex items-center justify-center gap-1 cursor-pointer hover:text-primary transition-colors group"
-                                      onClick={() => startEditDay(day)}
-                                    >
-                                      {day.name}
-                                      <Edit2 className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                    </div>
-                                  )}
-                                </TableHead>
-                              ))}
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {timeSlots.map((slot, index) => (
-                              <TableRow key={slot.id} className={index % 2 === 0 ? "bg-muted/10" : ""}>
-                                <TableCell className="font-medium">
+                              {timeSlots.map((slot) => (
+                                <TableHead key={slot.id} className="text-center font-semibold min-w-[120px]">
                                   {editingSlot === slot.id ? (
                                     <div className="flex items-center gap-1">
                                       <Input
                                         value={tempSlotValue}
                                         onChange={(e) => setTempSlotValue(e.target.value)}
-                                        className="h-8 text-sm w-28"
+                                        className="h-8 text-center text-sm w-28"
                                         autoFocus
                                       />
                                       <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => saveSlotEdit(slot.id)}>
@@ -602,16 +570,49 @@ const Timetable = () => {
                                     </div>
                                   ) : (
                                     <div 
-                                      className="flex items-center gap-2 cursor-pointer hover:text-primary transition-colors group"
+                                      className="flex items-center justify-center gap-1 cursor-pointer hover:text-primary transition-colors group"
                                       onClick={() => startEditSlot(slot)}
                                     >
-                                      <div className="w-2 h-2 rounded-full bg-primary/50"></div>
+                                      <Clock className="h-3 w-3 text-primary/60" />
                                       {slot.time}
                                       <Edit2 className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                                     </div>
                                   )}
+                                </TableHead>
+                              ))}
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {days.map((day, index) => (
+                              <TableRow key={day.id} className={index % 2 === 0 ? "bg-muted/10" : ""}>
+                                <TableCell className="font-medium">
+                                  {editingDay === day.id ? (
+                                    <div className="flex items-center gap-1">
+                                      <Input
+                                        value={tempDayValue}
+                                        onChange={(e) => setTempDayValue(e.target.value)}
+                                        className="h-8 text-sm w-24"
+                                        autoFocus
+                                      />
+                                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => saveDayEdit(day.id)}>
+                                        <Check className="h-3 w-3 text-green-600" />
+                                      </Button>
+                                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditingDay(null)}>
+                                        <X className="h-3 w-3 text-red-600" />
+                                      </Button>
+                                    </div>
+                                  ) : (
+                                    <div 
+                                      className="flex items-center gap-2 cursor-pointer hover:text-primary transition-colors group"
+                                      onClick={() => startEditDay(day)}
+                                    >
+                                      <div className="w-2 h-2 rounded-full bg-primary/50"></div>
+                                      {day.name}
+                                      <Edit2 className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                    </div>
+                                  )}
                                 </TableCell>
-                                {days.map((day) => (
+                                {timeSlots.map((slot) => (
                                   <TableCell key={`${day.id}-${slot.id}`} className="p-1.5">
                                     <Input
                                       value={getSubject(day.id, slot.id)}

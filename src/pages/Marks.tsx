@@ -99,6 +99,7 @@ const Marks = () => {
   const [testToDelete, setTestToDelete] = useState<Test | null>(null);
   const [editingTest, setEditingTest] = useState<Test | null>(null);
   const [editedMarks, setEditedMarks] = useState<Record<string, StudentMarks>>({});
+  const [savedInternalMarks, setSavedInternalMarks] = useState<Record<string, boolean>>({});
   const [testResults, setTestResults] = useState<Record<string, Record<string, number>>>({});
   const [savedTestResults, setSavedTestResults] = useState<Record<string, Record<string, boolean>>>({});
   const [subjectsList, setSubjectsList] = useState<string[]>([]);
@@ -106,6 +107,7 @@ const Marks = () => {
   const [selectedBatchName, setSelectedBatchName] = useState<string>("");
   const [activeTab, setActiveTab] = useState("internal");
   const [expandedStudent, setExpandedStudent] = useState<string | null>(null);
+  const [savingStudent, setSavingStudent] = useState<string | null>(null);
 
   const form = useForm({
     defaultValues: {
@@ -312,6 +314,11 @@ const Marks = () => {
         [category]: numValue
       }
     }));
+    // Reset saved state when marks change
+    setSavedInternalMarks(prev => ({
+      ...prev,
+      [studentId]: false
+    }));
   };
 
   const saveMarks = async (studentId: string) => {
@@ -339,6 +346,8 @@ const Marks = () => {
       return;
     }
 
+    setSavingStudent(studentId);
+
     try {
       const updates = categories.map(category => ({
         student_id: studentId,
@@ -355,8 +364,14 @@ const Marks = () => {
 
       if (error) throw error;
 
+      // Mark as saved
+      setSavedInternalMarks(prev => ({
+        ...prev,
+        [studentId]: true
+      }));
+
       toast({
-        title: "Success",
+        title: "✓ Saved",
         description: "Marks updated successfully",
       });
       
@@ -367,6 +382,8 @@ const Marks = () => {
         description: "Failed to update marks",
         variant: "destructive",
       });
+    } finally {
+      setSavingStudent(null);
     }
   };
 
@@ -833,10 +850,29 @@ const Marks = () => {
                                   <Button
                                     size="sm"
                                     onClick={() => saveMarks(student.id)}
-                                    className="gap-1"
+                                    disabled={savingStudent === student.id}
+                                    className={`gap-1.5 transition-all duration-300 ${
+                                      savedInternalMarks[student.id] 
+                                        ? 'bg-green-600 hover:bg-green-700 text-white' 
+                                        : ''
+                                    }`}
                                   >
-                                    <Save className="h-3 w-3" />
-                                    Save
+                                    {savingStudent === student.id ? (
+                                      <>
+                                        <div className="h-3 w-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                        Saving...
+                                      </>
+                                    ) : savedInternalMarks[student.id] ? (
+                                      <>
+                                        <CheckCircle className="h-3.5 w-3.5" />
+                                        Saved
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Save className="h-3 w-3" />
+                                        Save
+                                      </>
+                                    )}
                                   </Button>
                                 </TableCell>
                               </TableRow>

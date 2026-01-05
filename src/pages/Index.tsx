@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { Users, UserPlus, Calendar, GraduationCap, Edit2, Table, Layers, Sparkles, TrendingUp, Clock } from "lucide-react";
+import { Users, UserPlus, Sparkles, TrendingUp, Clock, Layers, Activity } from "lucide-react";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import type { Student } from "@/types/database.types";
@@ -21,6 +21,7 @@ const Index = () => {
     totalStudents: 0,
     newEnrollments: 0,
     totalBatches: 0,
+    attendanceRate: 0,
   });
 
   useEffect(() => {
@@ -72,10 +73,24 @@ const Index = () => {
           .from('batches')
           .select('*', { count: 'exact', head: true });
 
+        // Get attendance rate (present / total for today)
+        const today = new Date().toISOString().split('T')[0];
+        const { data: attendanceData } = await supabase
+          .from('attendance')
+          .select('status')
+          .eq('date', today);
+        
+        let attendanceRate = 0;
+        if (attendanceData && attendanceData.length > 0) {
+          const presentCount = attendanceData.filter(a => a.status === 'present').length;
+          attendanceRate = Math.round((presentCount / attendanceData.length) * 100);
+        }
+
         setStats({
           totalStudents: totalStudents || 0,
           newEnrollments: newEnrollments || 0,
           totalBatches: totalBatches || 0,
+          attendanceRate,
         });
       } catch (error) {
         console.error('Error fetching stats:', error);
@@ -89,15 +104,7 @@ const Index = () => {
     { title: "Total Students", value: stats.totalStudents.toLocaleString(), icon: Users, gradient: "primary" as const },
     { title: "Active Batches", value: stats.totalBatches.toLocaleString(), icon: Layers, gradient: "accent" as const },
     { title: "New This Month", value: stats.newEnrollments.toLocaleString(), icon: TrendingUp, gradient: "cool" as const },
-  ];
-
-  const quickActions = [
-    { label: "Batches", icon: Layers, path: "/batches", variant: "outline" as const },
-    { label: "Marks", icon: GraduationCap, path: "/marks", variant: "outline" as const },
-    { label: "Timetable", icon: Table, path: "/timetable", variant: "outline" as const },
-    { label: "Edit", icon: Edit2, path: "/student-management", variant: "outline" as const },
-    { label: "Attendance", icon: Calendar, path: "/attendance", variant: "outline" as const },
-    { label: "Add Student", icon: UserPlus, path: "/add-student", variant: "default" as const },
+    { title: "Today's Attendance", value: `${stats.attendanceRate}%`, icon: Activity, gradient: "warm" as const },
   ];
 
   const getGreeting = () => {
@@ -108,14 +115,14 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       {/* Animated background elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl animate-float" />
         <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-accent/5 rounded-full blur-3xl animate-float" style={{ animationDelay: '-3s' }} />
       </div>
 
-      <div className="relative container px-4 py-8 space-y-8">
+      <div className="relative px-6 py-8 space-y-8">
         {/* Header Section */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -135,6 +142,9 @@ const Index = () => {
                 <span className="text-sm font-medium">
                   {currentTime.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                 </span>
+                <span className="text-sm font-mono bg-muted/50 px-2 py-0.5 rounded-md">
+                  {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                </span>
               </motion.div>
               <h1 className="text-4xl md:text-5xl font-bold">
                 <span className="text-foreground">{getGreeting()}</span>
@@ -146,39 +156,26 @@ const Index = () => {
               </p>
             </div>
             
-            {/* Quick Actions */}
+            {/* Quick Add Button */}
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="flex flex-wrap items-center gap-2"
             >
-              {quickActions.map((action, index) => (
-                <motion.div
-                  key={action.label}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.4 + index * 0.05 }}
-                >
-                  <Button 
-                    onClick={() => navigate(action.path)} 
-                    variant={action.variant}
-                    className={action.variant === "default" 
-                      ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 transition-all duration-300" 
-                      : "glass-card hover:border-primary/30 transition-all duration-300"
-                    }
-                  >
-                    <action.icon className="h-4 w-4 mr-2" />
-                    {action.label}
-                  </Button>
-                </motion.div>
-              ))}
+              <Button 
+                onClick={() => navigate('/add-student')} 
+                size="lg"
+                className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-primary-foreground shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 transition-all duration-300"
+              >
+                <UserPlus className="h-5 w-5 mr-2" />
+                Add New Student
+              </Button>
             </motion.div>
           </div>
         </motion.div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {statsCards.map((stat, index) => (
             <StatsCard 
               key={stat.title} 
@@ -215,3 +212,4 @@ const Index = () => {
 };
 
 export default Index;
+
