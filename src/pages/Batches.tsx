@@ -98,8 +98,7 @@ const Batches = () => {
     },
   });
 
-  // Check if batch is MCA-A (default batch with existing students)
-  const isMCAA = selectedBatch?.name === "MCA-A";
+  // All batches now support adding students
 
   return (
     <div className="min-h-screen bg-background">
@@ -192,62 +191,60 @@ const Batches = () => {
             <div className="space-y-6">
               <div className="flex justify-between items-center">
                 <h2 className="text-xl font-medium">Students</h2>
-                {!isMCAA && (
-                  <Dialog open={isAddStudentOpen} onOpenChange={setIsAddStudentOpen}>
-                    <DialogTrigger asChild>
-                      <Button>
-                        <UserPlus className="h-4 w-4 mr-2" />
+                <Dialog open={isAddStudentOpen} onOpenChange={setIsAddStudentOpen}>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <UserPlus className="h-4 w-4 mr-2" />
+                      Add Student
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Add Student to {selectedBatch.name}</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <Label>Full Name</Label>
+                        <Input
+                          value={newStudent.full_name}
+                          onChange={(e) => setNewStudent({ ...newStudent, full_name: e.target.value })}
+                          placeholder="Enter full name"
+                        />
+                      </div>
+                      <div>
+                        <Label>Roll Number</Label>
+                        <Input
+                          value={newStudent.roll_number}
+                          onChange={(e) => setNewStudent({ ...newStudent, roll_number: e.target.value })}
+                          placeholder="Enter roll number"
+                        />
+                      </div>
+                      <div>
+                        <Label>Email</Label>
+                        <Input
+                          type="email"
+                          value={newStudent.email}
+                          onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
+                          placeholder="Enter email"
+                        />
+                      </div>
+                      <div>
+                        <Label>Phone Number (Optional)</Label>
+                        <Input
+                          value={newStudent.phone_number}
+                          onChange={(e) => setNewStudent({ ...newStudent, phone_number: e.target.value })}
+                          placeholder="Enter phone number"
+                        />
+                      </div>
+                      <Button
+                        onClick={() => addStudentMutation.mutate()}
+                        disabled={!newStudent.full_name || !newStudent.roll_number || !newStudent.email || addStudentMutation.isPending}
+                      >
                         Add Student
                       </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Add Student to {selectedBatch.name}</DialogTitle>
-                      </DialogHeader>
-                      <div className="space-y-4">
-                        <div>
-                          <Label>Full Name</Label>
-                          <Input
-                            value={newStudent.full_name}
-                            onChange={(e) => setNewStudent({ ...newStudent, full_name: e.target.value })}
-                            placeholder="Enter full name"
-                          />
-                        </div>
-                        <div>
-                          <Label>Roll Number</Label>
-                          <Input
-                            value={newStudent.roll_number}
-                            onChange={(e) => setNewStudent({ ...newStudent, roll_number: e.target.value })}
-                            placeholder="Enter roll number"
-                          />
-                        </div>
-                        <div>
-                          <Label>Email</Label>
-                          <Input
-                            type="email"
-                            value={newStudent.email}
-                            onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
-                            placeholder="Enter email"
-                          />
-                        </div>
-                        <div>
-                          <Label>Phone Number (Optional)</Label>
-                          <Input
-                            value={newStudent.phone_number}
-                            onChange={(e) => setNewStudent({ ...newStudent, phone_number: e.target.value })}
-                            placeholder="Enter phone number"
-                          />
-                        </div>
-                        <Button
-                          onClick={() => addStudentMutation.mutate()}
-                          disabled={!newStudent.full_name || !newStudent.roll_number || !newStudent.email || addStudentMutation.isPending}
-                        >
-                          Add Student
-                        </Button>
-                      </div>
-                    </DialogContent>
-                  </Dialog>
-                )}
+                    </div>
+                  </DialogContent>
+                </Dialog>
               </div>
 
               {isLoadingStudents ? (
@@ -273,16 +270,14 @@ const Batches = () => {
                   <CardContent className="flex flex-col items-center justify-center py-12 text-center">
                     <Users className="h-12 w-12 text-muted-foreground mb-4" />
                     <p className="text-muted-foreground">No students in this batch yet.</p>
-                    {!isMCAA && (
-                      <Button
-                        variant="outline"
-                        className="mt-4"
-                        onClick={() => setIsAddStudentOpen(true)}
-                      >
-                        <UserPlus className="h-4 w-4 mr-2" />
-                        Add First Student
-                      </Button>
-                    )}
+                    <Button
+                      variant="outline"
+                      className="mt-4"
+                      onClick={() => setIsAddStudentOpen(true)}
+                    >
+                      <UserPlus className="h-4 w-4 mr-2" />
+                      Add First Student
+                    </Button>
                   </CardContent>
                 </Card>
               )}
