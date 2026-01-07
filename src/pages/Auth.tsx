@@ -65,10 +65,16 @@ const Auth = () => {
       if (isLogin) {
         const { error } = await signIn(email, password);
         if (error) {
+          let errorMessage = error.message || "Invalid email or password";
+          // Handle unconfirmed email error
+          if (error.message?.toLowerCase().includes('email not confirmed') || 
+              error.message?.toLowerCase().includes('invalid login credentials')) {
+            errorMessage = "Invalid credentials or email not confirmed. Please check your inbox for the confirmation email, or try signing up again.";
+          }
           toast({
             variant: "destructive",
             title: "Login failed",
-            description: error.message || "Invalid email or password",
+            description: errorMessage,
           });
         } else {
           toast({
@@ -77,7 +83,7 @@ const Auth = () => {
           });
         }
       } else {
-        const { error } = await signUp(email, password);
+        const { error, needsConfirmation } = await signUp(email, password);
         if (error) {
           let errorMessage = error.message;
           if (error.message.includes('already registered')) {
@@ -88,10 +94,15 @@ const Auth = () => {
             title: "Sign up failed",
             description: errorMessage,
           });
+        } else if (needsConfirmation) {
+          toast({
+            title: "Check your email!",
+            description: "We've sent you a confirmation link. Please verify your email to continue.",
+          });
         } else {
           toast({
             title: "Account created!",
-            description: "Please check your email to verify your account.",
+            description: "You have successfully signed up.",
           });
         }
       }
