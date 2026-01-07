@@ -13,10 +13,12 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -36,6 +38,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const location = useLocation();
+  const { signOut } = useAuth();
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
@@ -113,8 +116,42 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         </TooltipProvider>
       </nav>
 
-      {/* Collapse Toggle */}
-      <div className="p-3 border-t border-border/50">
+      {/* Logout and Collapse Toggle */}
+      <div className="p-3 border-t border-border/50 space-y-1.5">
+        <TooltipProvider delayDuration={0}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={signOut}
+                className={cn(
+                  "w-full justify-center gap-2 text-muted-foreground hover:text-destructive",
+                  !isCollapsed && "justify-start"
+                )}
+              >
+                <LogOut className="h-4 w-4" />
+                <AnimatePresence>
+                  {!isCollapsed && (
+                    <motion.span
+                      initial={{ opacity: 0, width: 0 }}
+                      animate={{ opacity: 1, width: "auto" }}
+                      exit={{ opacity: 0, width: 0 }}
+                      className="overflow-hidden whitespace-nowrap"
+                    >
+                      Sign Out
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </Button>
+            </TooltipTrigger>
+            {isCollapsed && (
+              <TooltipContent side="right" className="font-medium">
+                Sign Out
+              </TooltipContent>
+            )}
+          </Tooltip>
+        </TooltipProvider>
         <Button
           variant="ghost"
           size="sm"
