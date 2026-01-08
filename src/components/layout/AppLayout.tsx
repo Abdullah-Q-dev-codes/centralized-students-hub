@@ -46,11 +46,11 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     <div className="flex flex-col h-full">
       {/* Logo */}
       <div className={cn(
-        "flex items-center gap-3 px-4 py-6 border-b border-border/50",
-        isCollapsed && "justify-center px-2"
+        "flex items-center gap-4 px-5 py-7 border-b border-border/50",
+        isCollapsed && "justify-center px-3"
       )}>
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/25">
-          <GraduationCap className="h-5 w-5 text-primary-foreground" />
+        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/25">
+          <GraduationCap className="h-6 w-6 text-primary-foreground" />
         </div>
         <AnimatePresence>
           {!isCollapsed && (
@@ -60,15 +60,15 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
               exit={{ opacity: 0, width: 0 }}
               className="overflow-hidden whitespace-nowrap"
             >
-              <h1 className="font-bold text-lg text-foreground">EduTrack</h1>
-              <p className="text-xs text-muted-foreground">Student Management</p>
+              <h1 className="font-bold text-xl text-foreground">EduTrack</h1>
+              <p className="text-sm text-muted-foreground">Student Management</p>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-3 py-4 space-y-2 overflow-y-auto">
+      <nav className="flex-1 px-4 py-5 space-y-3 overflow-y-auto">
         <TooltipProvider delayDuration={0}>
           {navItems.map((item) => (
             <Tooltip key={item.path}>
@@ -77,18 +77,20 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                   to={item.path}
                   onClick={() => setIsMobileOpen(false)}
                   className={cn(
-                    "flex items-center gap-4 px-4 py-4 rounded-xl text-lg font-semibold transition-all duration-200",
+                    "flex items-center gap-5 px-5 py-5 rounded-2xl text-xl font-semibold transition-all duration-200",
                     "hover:bg-muted/50",
-                    isActive(item.path) 
-                      ? "bg-primary/10 text-primary border border-primary/20 shadow-sm" 
+                    isActive(item.path)
+                      ? "bg-primary/10 text-primary border border-primary/20 shadow-sm"
                       : "text-muted-foreground hover:text-foreground",
-                    isCollapsed && "justify-center px-3"
+                    isCollapsed && "justify-center px-4"
                   )}
                 >
-                  <item.icon className={cn(
-                    "h-6 w-6 shrink-0",
-                    isActive(item.path) && "text-primary"
-                  )} />
+                  <item.icon
+                    className={cn(
+                      "h-7 w-7 shrink-0",
+                      isActive(item.path) && "text-primary"
+                    )}
+                  />
                   <AnimatePresence>
                     {!isCollapsed && (
                       <motion.span
@@ -104,7 +106,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                 </NavLink>
               </TooltipTrigger>
               {isCollapsed && (
-                <TooltipContent side="right" className="font-medium text-base">
+                <TooltipContent side="right" className="font-medium text-lg">
                   {item.label}
                 </TooltipContent>
               )}
@@ -141,7 +143,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     <div className="min-h-screen flex w-full bg-background">
       {/* Desktop Sidebar */}
       <motion.aside
-        animate={{ width: isCollapsed ? 72 : 256 }}
+        animate={{ width: isCollapsed ? 84 : 288 }}
         transition={{ duration: 0.2, ease: "easeInOut" }}
         className="hidden lg:flex flex-col border-r border-border/50 bg-card/50 backdrop-blur-xl fixed h-screen z-40"
       >
@@ -160,11 +162,11 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
               className="lg:hidden fixed inset-0 bg-background/80 backdrop-blur-sm z-40"
             />
             <motion.aside
-              initial={{ x: -280 }}
+              initial={{ x: -320 }}
               animate={{ x: 0 }}
-              exit={{ x: -280 }}
+              exit={{ x: -320 }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="lg:hidden fixed left-0 top-0 h-screen w-72 border-r border-border/50 bg-card z-50"
+              className="lg:hidden fixed left-0 top-0 h-screen w-80 border-r border-border/50 bg-card z-50"
             >
               <SidebarContent />
             </motion.aside>
@@ -176,26 +178,26 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       <div
         className={cn(
           "flex-1 flex flex-col min-h-screen transition-all duration-200",
-          isCollapsed ? "lg:ml-[72px]" : "lg:ml-[256px]"
+          isCollapsed ? "lg:ml-[84px]" : "lg:ml-[288px]"
         )}
       >
         {/* Mobile Header */}
-        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between h-16 px-4 border-b border-border/50 bg-card/80 backdrop-blur-xl">
+        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between h-18 px-4 border-b border-border/50 bg-card/80 backdrop-blur-xl">
           <Button
             variant="ghost"
             size="lg"
             onClick={() => setIsMobileOpen(!isMobileOpen)}
-            className="h-12 w-12 p-0"
+            className="h-14 w-14 p-0"
           >
-            {isMobileOpen ? <X className="h-7 w-7" /> : <Menu className="h-7 w-7" />}
+            {isMobileOpen ? <X className="h-9 w-9" /> : <Menu className="h-9 w-9" />}
           </Button>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
-              <GraduationCap className="h-5 w-5 text-primary-foreground" />
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
+              <GraduationCap className="h-6 w-6 text-primary-foreground" />
             </div>
-            <span className="font-bold text-lg text-foreground">EduTrack</span>
+            <span className="font-bold text-xl text-foreground">EduTrack</span>
           </div>
-          <div className="w-12" /> {/* Spacer for centering */}
+          <div className="w-14" /> {/* Spacer for centering */}
         </header>
 
         {/* Page Content */}
