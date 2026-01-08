@@ -187,9 +187,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             variant="ghost"
             size="lg"
             onClick={() => setIsMobileOpen(!isMobileOpen)}
-            className="h-14 w-14 p-0"
+            className="h-16 w-16 p-0"
           >
-            {isMobileOpen ? <X className="h-9 w-9" /> : <Menu className="h-9 w-9" />}
+            {isMobileOpen ? <X className="h-12 w-12" /> : <Menu className="h-12 w-12" />}
           </Button>
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
