@@ -68,7 +68,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
+      <nav className="flex-1 px-3 py-4 space-y-2 overflow-y-auto">
         <TooltipProvider delayDuration={0}>
           {navItems.map((item) => (
             <Tooltip key={item.path}>
@@ -77,16 +77,16 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                   to={item.path}
                   onClick={() => setIsMobileOpen(false)}
                   className={cn(
-                    "flex items-center gap-3 px-3 py-3 rounded-xl text-base font-medium transition-all duration-200",
+                    "flex items-center gap-4 px-4 py-4 rounded-xl text-lg font-semibold transition-all duration-200",
                     "hover:bg-muted/50",
                     isActive(item.path) 
                       ? "bg-primary/10 text-primary border border-primary/20 shadow-sm" 
                       : "text-muted-foreground hover:text-foreground",
-                    isCollapsed && "justify-center px-2"
+                    isCollapsed && "justify-center px-3"
                   )}
                 >
                   <item.icon className={cn(
-                    "h-5 w-5 shrink-0",
+                    "h-6 w-6 shrink-0",
                     isActive(item.path) && "text-primary"
                   )} />
                   <AnimatePresence>
@@ -104,7 +104,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                 </NavLink>
               </TooltipTrigger>
               {isCollapsed && (
-                <TooltipContent side="right" className="font-medium">
+                <TooltipContent side="right" className="font-medium text-base">
                   {item.label}
                 </TooltipContent>
               )}
@@ -180,21 +180,22 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         )}
       >
         {/* Mobile Header */}
-        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between h-14 px-4 border-b border-border/50 bg-card/80 backdrop-blur-xl">
+        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between h-16 px-4 border-b border-border/50 bg-card/80 backdrop-blur-xl">
           <Button
             variant="ghost"
-            size="icon"
+            size="lg"
             onClick={() => setIsMobileOpen(!isMobileOpen)}
+            className="h-12 w-12 p-0"
           >
-            {isMobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {isMobileOpen ? <X className="h-7 w-7" /> : <Menu className="h-7 w-7" />}
           </Button>
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
-              <GraduationCap className="h-4 w-4 text-primary-foreground" />
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
+              <GraduationCap className="h-5 w-5 text-primary-foreground" />
             </div>
-            <span className="font-bold text-foreground">EduTrack</span>
+            <span className="font-bold text-lg text-foreground">EduTrack</span>
           </div>
-          <div className="w-10" /> {/* Spacer for centering */}
+          <div className="w-12" /> {/* Spacer for centering */}
         </header>
 
         {/* Page Content */}
