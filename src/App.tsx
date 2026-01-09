@@ -1,6 +1,8 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AuthProvider } from "@/hooks/useAuth";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppLayout } from "@/components/layout/AppLayout";
 import Index from "./pages/Index";
 import AddStudent from "./pages/AddStudent";
@@ -11,82 +13,113 @@ import StudentManagement from "./pages/StudentManagement";
 import NotFound from "./pages/NotFound";
 import Timetable from "./pages/Timetable";
 import Batches from "./pages/Batches";
+import Login from "./pages/Login";
+import AuthManagement from "./pages/AuthManagement";
 
 const queryClient = new QueryClient();
 
 const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
-      <Router>
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <AppLayout>
-                <Index />
-              </AppLayout>
-            }
-          />
-          <Route
-            path="/add-student"
-            element={
-              <AppLayout>
-                <AddStudent />
-              </AppLayout>
-            }
-          />
-          <Route
-            path="/edit-student/:id"
-            element={
-              <AppLayout>
-                <EditStudent />
-              </AppLayout>
-            }
-          />
-          <Route
-            path="/attendance"
-            element={
-              <AppLayout>
-                <Attendance />
-              </AppLayout>
-            }
-          />
-          <Route
-            path="/marks"
-            element={
-              <AppLayout>
-                <Marks />
-              </AppLayout>
-            }
-          />
-          <Route
-            path="/student-management"
-            element={
-              <AppLayout>
-                <StudentManagement />
-              </AppLayout>
-            }
-          />
-          <Route
-            path="/timetable"
-            element={
-              <AppLayout>
-                <Timetable />
-              </AppLayout>
-            }
-          />
-          <Route
-            path="/batches"
-            element={
-              <AppLayout>
-                <Batches />
-              </AppLayout>
-            }
-          />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-        <Toaster />
-      </Router>
+      <AuthProvider>
+        <Router>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Index />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/add-student"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <AddStudent />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/edit-student/:id"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <EditStudent />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/attendance"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Attendance />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/marks"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Marks />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/student-management"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <StudentManagement />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/timetable"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Timetable />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/batches"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Batches />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/auth-management"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <AppLayout>
+                    <AuthManagement />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+          <Toaster />
+        </Router>
+      </AuthProvider>
     </QueryClientProvider>
   );
 };
