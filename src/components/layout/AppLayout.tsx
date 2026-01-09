@@ -1,5 +1,5 @@
 import { ReactNode, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
@@ -13,10 +13,13 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  Shield,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useAuth } from "@/hooks/useAuth";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -36,6 +39,13 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { isAdmin, signOut, user } = useAuth();
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate('/login');
+  };
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
@@ -112,10 +122,74 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
               )}
             </Tooltip>
           ))}
-        </TooltipProvider>
-      </nav>
+            {/* Admin Auth Management */}
+            {isAdmin && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <NavLink
+                    to="/auth-management"
+                    onClick={() => setIsMobileOpen(false)}
+                    className={cn(
+                      "flex items-center gap-5 px-5 py-5 rounded-2xl text-xl font-semibold transition-all duration-200",
+                      "hover:bg-muted/50",
+                      isActive("/auth-management")
+                        ? "bg-primary/10 text-primary border border-primary/20 shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
+                      isCollapsed && "justify-center px-4"
+                    )}
+                  >
+                    <Shield
+                      className={cn(
+                        "h-7 w-7 shrink-0",
+                        isActive("/auth-management") && "text-primary"
+                      )}
+                    />
+                    <AnimatePresence>
+                      {!isCollapsed && (
+                        <motion.span
+                          initial={{ opacity: 0, width: 0 }}
+                          animate={{ opacity: 1, width: "auto" }}
+                          exit={{ opacity: 0, width: 0 }}
+                          className="overflow-hidden whitespace-nowrap"
+                        >
+                          Auth Management
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </NavLink>
+                </TooltipTrigger>
+                {isCollapsed && (
+                  <TooltipContent side="right" className="font-medium text-lg">
+                    Auth Management
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            )}
+          </TooltipProvider>
+        </nav>
 
-      {/* Collapse Toggle */}
+        {/* User Info & Logout */}
+        <div className="px-4 py-4 border-t border-border/50 space-y-3">
+          {user && !isCollapsed && (
+            <div className="px-2 py-2 rounded-xl bg-secondary/30">
+              <p className="text-sm font-medium text-foreground truncate">{user.email}</p>
+              <p className="text-xs text-muted-foreground">{isAdmin ? 'Administrator' : 'User'}</p>
+            </div>
+          )}
+          <Button
+            variant="ghost"
+            onClick={handleLogout}
+            className={cn(
+              "w-full justify-start gap-3 text-muted-foreground hover:text-destructive hover:bg-destructive/10",
+              isCollapsed && "justify-center px-0"
+            )}
+          >
+            <LogOut className="h-5 w-5" />
+            {!isCollapsed && <span>Logout</span>}
+          </Button>
+        </div>
+
+        {/* Collapse Toggle */}
       <div className="p-3 border-t border-border/50">
         <Button
           variant="ghost"
