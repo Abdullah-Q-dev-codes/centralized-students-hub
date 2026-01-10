@@ -3,13 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   UserPlus, Users, Shield, Trash2, Edit, 
   Loader2, Search, ChevronDown, AlertTriangle,
-  ShieldCheck, GraduationCap, User
+  ShieldCheck, GraduationCap, User, Fingerprint
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/hooks/useAuth';
+import { useWebAuthn } from '@/hooks/useWebAuthn';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Dialog,
@@ -47,6 +48,7 @@ interface UserWithRole {
   created_at: string;
   role: AppRole | null;
   full_name: string | null;
+  hasFingerprint?: boolean;
 }
 
 const addUserSchema = z.object({
@@ -59,6 +61,7 @@ const addUserSchema = z.object({
 const AuthManagement = () => {
   const { toast } = useToast();
   const { isAdmin, user: currentUser } = useAuth();
+  const { registerCredential, deleteCredential, getCredentials, isSupported, isLoading: webAuthnLoading } = useWebAuthn();
   
   const [users, setUsers] = useState<UserWithRole[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -68,6 +71,9 @@ const AuthManagement = () => {
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<UserWithRole | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isFingerprintDialogOpen, setIsFingerprintDialogOpen] = useState(false);
+  const [fingerprintUser, setFingerprintUser] = useState<UserWithRole | null>(null);
+  const [userCredentials, setUserCredentials] = useState<any[]>([]);
 
   // Form states
   const [newUser, setNewUser] = useState({
@@ -97,6 +103,13 @@ const AuthManagement = () => {
 
       if (profilesError) throw profilesError;
 
+      // Fetch user credentials to check fingerprint status
+      const { data: credentialsData } = await supabase
+        .from('user_credentials')
+        .select('user_id');
+
+      const usersWithCredentials = new Set(credentialsData?.map(c => c.user_id) || []);
+
       // Combine the data
       const usersWithRoles: UserWithRole[] = profilesData.map((profile: any) => {
         const roleRecord = rolesData?.find((r: any) => r.user_id === profile['roll number']);
@@ -106,6 +119,7 @@ const AuthManagement = () => {
           created_at: new Date().toISOString(),
           role: roleRecord?.role as AppRole || null,
           full_name: profile.full_name,
+          hasFingerprint: usersWithCredentials.has(profile['roll number']),
         };
       });
 
@@ -119,6 +133,61 @@ const AuthManagement = () => {
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleOpenFingerprintDialog = async (user: UserWithRole) => {
+    setFingerprintUser(user);
+    const credentials = await getCredentials(user.id);
+    setUserCredentials(credentials);
+    setIsFingerprintDialogOpen(true);
+  };
+
+  const handleRegisterFingerprint = async () => {
+    if (!fingerprintUser) return;
+
+    const success = await registerCredential(
+      fingerprintUser.id,
+      fingerprintUser.full_name || 'Unknown',
+      fingerprintUser.email
+    );
+
+    if (success) {
+      toast({
+        title: "Fingerprint Registered",
+        description: `Fingerprint has been registered for ${fingerprintUser.email}`,
+      });
+      const credentials = await getCredentials(fingerprintUser.id);
+      setUserCredentials(credentials);
+      fetchUsers();
+    } else {
+      toast({
+        title: "Registration Failed",
+        description: "Failed to register fingerprint. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteFingerprint = async (credentialId: string) => {
+    const success = await deleteCredential(credentialId);
+    
+    if (success) {
+      toast({
+        title: "Fingerprint Removed",
+        description: "Fingerprint credential has been removed.",
+      });
+      if (fingerprintUser) {
+        const credentials = await getCredentials(fingerprintUser.id);
+        setUserCredentials(credentials);
+      }
+      fetchUsers();
+    } else {
+      toast({
+        title: "Error",
+        description: "Failed to remove fingerprint.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -496,7 +565,14 @@ const AuthManagement = () => {
                         {getRoleIcon(user.role)}
                       </div>
                       <div>
-                        <p className="font-medium text-foreground">{user.full_name || 'Unknown'}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-foreground">{user.full_name || 'Unknown'}</p>
+                          {user.hasFingerprint && (
+                            <span title="Fingerprint registered">
+                              <Fingerprint className="h-4 w-4 text-primary" />
+                            </span>
+                          )}
+                        </div>
                         <p className="text-sm text-muted-foreground">{user.email}</p>
                       </div>
                     </div>
@@ -504,6 +580,15 @@ const AuthManagement = () => {
                       <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getRoleBadgeClass(user.role)}`}>
                         {user.role || 'No Role'}
                       </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleOpenFingerprintDialog(user)}
+                        className={user.hasFingerprint ? "text-primary hover:text-primary/80" : "text-muted-foreground hover:text-primary"}
+                        title={user.hasFingerprint ? "Manage fingerprint" : "Add fingerprint"}
+                      >
+                        <Fingerprint className="h-4 w-4" />
+                      </Button>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -595,6 +680,90 @@ const AuthManagement = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Fingerprint Management Dialog */}
+      <Dialog open={isFingerprintDialogOpen} onOpenChange={setIsFingerprintDialogOpen}>
+        <DialogContent className="glass-card border-border">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold flex items-center gap-2">
+              <Fingerprint className="h-6 w-6 text-primary" />
+              Fingerprint Management
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              Manage fingerprint credentials for {fingerprintUser?.email}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            {!isSupported && (
+              <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-4 text-sm text-destructive">
+                Fingerprint authentication is not supported on this device/browser.
+              </div>
+            )}
+            
+            {userCredentials.length > 0 ? (
+              <div className="space-y-2">
+                <Label>Registered Fingerprints</Label>
+                <div className="space-y-2">
+                  {userCredentials.map((cred) => (
+                    <div 
+                      key={cred.id} 
+                      className="flex items-center justify-between p-3 bg-secondary/50 rounded-lg"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Fingerprint className="h-5 w-5 text-primary" />
+                        <div>
+                          <p className="text-sm font-medium">{cred.device_name || 'Unknown Device'}</p>
+                          <p className="text-xs text-muted-foreground">
+                            Added: {new Date(cred.created_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDeleteFingerprint(cred.id)}
+                        className="text-muted-foreground hover:text-destructive"
+                        disabled={webAuthnLoading}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-6 text-muted-foreground">
+                <Fingerprint className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p>No fingerprint registered for this user</p>
+              </div>
+            )}
+
+            <div className="flex gap-3 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => setIsFingerprintDialogOpen(false)}
+                className="flex-1"
+              >
+                Close
+              </Button>
+              <Button 
+                onClick={handleRegisterFingerprint} 
+                className="flex-1"
+                disabled={!isSupported || webAuthnLoading}
+              >
+                {webAuthnLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <>
+                    <Fingerprint className="h-4 w-4 mr-2" />
+                    Add Fingerprint
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
