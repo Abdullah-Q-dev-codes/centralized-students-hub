@@ -7,7 +7,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/hooks/useAuth';
+import { useWebAuthn } from '@/hooks/useWebAuthn';
+import { supabase } from '@/integrations/supabase/client';
 import { z } from 'zod';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 const loginSchema = z.object({
   email: z.string().trim().email({ message: "Invalid email address" }),
@@ -18,12 +27,15 @@ const Login = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { signIn } = useAuth();
+  const { authenticate, isSupported, isLoading: webAuthnLoading, error: webAuthnError } = useWebAuthn();
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [showFingerprintDialog, setShowFingerprintDialog] = useState(false);
+  const [fingerprintEmail, setFingerprintEmail] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,11 +83,55 @@ const Login = () => {
   };
 
   const handleFingerprintLogin = () => {
-    toast({
-      title: "Fingerprint Login",
-      description: "Fingerprint authentication requires device setup. Please use email/password for now.",
-      variant: "default",
-    });
+    if (!isSupported) {
+      toast({
+        title: "Not Supported",
+        description: "Fingerprint authentication is not supported on this device.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setShowFingerprintDialog(true);
+  };
+
+  const handleFingerprintAuth = async () => {
+    if (!fingerprintEmail) {
+      toast({
+        title: "Email Required",
+        description: "Please enter your email to authenticate with fingerprint.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const result = await authenticate(fingerprintEmail);
+    
+    if (result) {
+      // Get the user's email from profile to sign in
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('email')
+        .eq('roll number', result.userId)
+        .single();
+
+      if (profile) {
+        // For fingerprint login, we need to create a session
+        // Since WebAuthn doesn't integrate directly with Supabase Auth,
+        // we'll use a custom token or session approach
+        toast({
+          title: "Fingerprint Verified!",
+          description: "Please complete login with your password for security.",
+        });
+        setEmail(profile.email);
+        setShowFingerprintDialog(false);
+      }
+    } else if (webAuthnError) {
+      toast({
+        title: "Authentication Failed",
+        description: webAuthnError,
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -202,10 +258,10 @@ const Login = () => {
                 variant="outline"
                 onClick={handleFingerprintLogin}
                 className="w-full h-12 border-border hover:border-primary hover:bg-primary/5 transition-all duration-300"
-                disabled={isLoading}
+                disabled={isLoading || !isSupported}
               >
                 <Fingerprint className="h-5 w-5 mr-2" />
-                Sign in with Fingerprint
+                {isSupported ? 'Sign in with Fingerprint' : 'Fingerprint Not Supported'}
               </Button>
             </motion.div>
           </form>
@@ -221,6 +277,56 @@ const Login = () => {
           </motion.p>
         </div>
       </motion.div>
+
+      {/* Fingerprint Login Dialog */}
+      <Dialog open={showFingerprintDialog} onOpenChange={setShowFingerprintDialog}>
+        <DialogContent className="glass-card border-border">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold gradient-text flex items-center gap-2">
+              <Fingerprint className="h-6 w-6" />
+              Fingerprint Login
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              Enter your email and use your registered fingerprint to authenticate
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div className="space-y-2">
+              <Label>Email</Label>
+              <Input
+                type="email"
+                value={fingerprintEmail}
+                onChange={(e) => setFingerprintEmail(e.target.value)}
+                placeholder="Enter your email"
+                className="bg-secondary/50"
+              />
+            </div>
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setShowFingerprintDialog(false)}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleFingerprintAuth} 
+                className="flex-1"
+                disabled={webAuthnLoading}
+              >
+                {webAuthnLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <>
+                    <Fingerprint className="h-4 w-4 mr-2" />
+                    Authenticate
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
