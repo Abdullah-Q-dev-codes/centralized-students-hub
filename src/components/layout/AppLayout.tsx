@@ -206,46 +206,82 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
               )}
             </Tooltip>
           )}
+
+          {/* User Info & Logout - Below Auth Management */}
+          <div className="mt-4 pt-4 border-t border-border/30 space-y-2">
+            {user && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <motion.div 
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: (navItems.length + 1) * 0.05 }}
+                    className={cn(
+                      "px-3 py-3 rounded-xl bg-gradient-to-r from-secondary/50 to-secondary/30 border border-border/50",
+                      isCollapsed && "px-2 py-2"
+                    )}
+                  >
+                    <div className={cn(
+                      "flex items-center gap-3",
+                      isCollapsed && "justify-center"
+                    )}>
+                      <div className="w-9 h-9 rounded-lg bg-primary/20 flex items-center justify-center shrink-0">
+                        <span className="text-sm font-bold text-primary">
+                          {user.email?.charAt(0).toUpperCase()}
+                        </span>
+                      </div>
+                      {!isCollapsed && (
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">{user.email}</p>
+                          <p className="text-xs text-muted-foreground flex items-center gap-1">
+                            {userRole === 'admin' && <Shield className="h-3 w-3 text-primary" />}
+                            {userRole === 'admin' ? 'Administrator' : userRole === 'teacher' ? 'Teacher' : 'User'}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                </TooltipTrigger>
+                {isCollapsed && (
+                  <TooltipContent side="right" className="font-medium">
+                    <p>{user.email}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {userRole === 'admin' ? 'Administrator' : userRole === 'teacher' ? 'Teacher' : 'User'}
+                    </p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            )}
+            
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <motion.div
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: (navItems.length + 2) * 0.05 }}
+                >
+                  <Button
+                    variant="ghost"
+                    onClick={() => setIsLogoutDialogOpen(true)}
+                    className={cn(
+                      "w-full justify-start gap-3 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-200",
+                      isCollapsed && "justify-center px-3"
+                    )}
+                  >
+                    <LogOut className="h-5 w-5" />
+                    {!isCollapsed && <span>Logout</span>}
+                  </Button>
+                </motion.div>
+              </TooltipTrigger>
+              {isCollapsed && (
+                <TooltipContent side="right" className="font-medium">
+                  Logout
+                </TooltipContent>
+              )}
+            </Tooltip>
+          </div>
         </TooltipProvider>
       </nav>
-
-      {/* User Info & Logout with enhanced design */}
-      <div className="px-3 py-4 border-t border-border/50 space-y-3 bg-gradient-to-t from-background/50 to-transparent">
-        {user && !isCollapsed && (
-          <motion.div 
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="px-3 py-3 rounded-xl bg-gradient-to-r from-secondary/50 to-secondary/30 border border-border/50"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-primary/20 flex items-center justify-center">
-                <span className="text-sm font-bold text-primary">
-                  {user.email?.charAt(0).toUpperCase()}
-                </span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">{user.email}</p>
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  {userRole === 'admin' && <Shield className="h-3 w-3 text-primary" />}
-                  {userRole === 'admin' ? 'Administrator' : userRole === 'teacher' ? 'Teacher' : 'User'}
-                </p>
-              </div>
-            </div>
-          </motion.div>
-        )}
-        
-        <Button
-          variant="ghost"
-          onClick={() => setIsLogoutDialogOpen(true)}
-          className={cn(
-            "w-full justify-start gap-3 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-200",
-            isCollapsed && "justify-center px-0"
-          )}
-        >
-          <LogOut className="h-5 w-5" />
-          {!isCollapsed && <span>Logout</span>}
-        </Button>
-      </div>
 
       {/* Collapse Toggle with improved design */}
       <div className="p-3 border-t border-border/50">
