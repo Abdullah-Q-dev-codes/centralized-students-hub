@@ -1,7 +1,6 @@
-
 import { motion } from "framer-motion";
 import type { Student } from "@/types/database.types";
-import { StudentCard } from "./StudentCard";
+import { StaticStudentCard } from "./StaticStudentCard";
 import { Users } from "lucide-react";
 
 interface StudentsGridProps {
@@ -53,7 +52,7 @@ export const StudentsGrid = ({ title, students, isLoading }: StudentsGridProps) 
           </motion.div>
         ) : (
           students?.map((student, index) => (
-            <StudentCard key={student.id} student={student} index={index} />
+            <StaticStudentCard key={student.id} student={student} index={index} />
           ))
         )}
       </div>
