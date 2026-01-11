@@ -15,11 +15,13 @@ import {
   ChevronRight,
   Shield,
   LogOut,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
+import { LogoutDialog } from "./LogoutDialog";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -38,9 +40,10 @@ const navItems = [
 export const AppLayout = ({ children }: AppLayoutProps) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { isAdmin, signOut, user } = useAuth();
+  const { isAdmin, signOut, user, loading, userRole } = useAuth();
 
   const handleLogout = async () => {
     await signOut();
@@ -54,93 +57,130 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
-      {/* Logo */}
+      {/* Logo with enhanced design */}
       <div className={cn(
-        "flex items-center gap-4 px-5 py-7 border-b border-border/50",
+        "flex items-center gap-4 px-5 py-6 border-b border-border/50 relative overflow-hidden",
         isCollapsed && "justify-center px-3"
       )}>
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-lg shadow-primary/25">
+        {/* Decorative glow */}
+        <div className="absolute -top-10 -left-10 w-32 h-32 bg-primary/20 rounded-full blur-3xl" />
+        
+        <motion.div 
+          whileHover={{ scale: 1.05, rotate: 5 }}
+          transition={{ type: "spring", stiffness: 400 }}
+          className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-primary via-primary/80 to-accent flex items-center justify-center shadow-lg shadow-primary/30"
+        >
           <GraduationCap className="h-6 w-6 text-primary-foreground" />
-        </div>
+          <div className="absolute -top-1 -right-1 w-3 h-3 bg-accent rounded-full animate-pulse" />
+        </motion.div>
+        
         <AnimatePresence>
           {!isCollapsed && (
             <motion.div
-              initial={{ opacity: 0, width: 0 }}
-              animate={{ opacity: 1, width: "auto" }}
-              exit={{ opacity: 0, width: 0 }}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
               className="overflow-hidden whitespace-nowrap"
             >
-              <h1 className="font-bold text-xl text-foreground">EduTrack</h1>
-              <p className="text-sm text-muted-foreground">Student Management</p>
+              <div className="flex items-center gap-1">
+                <h1 className="font-bold text-xl gradient-text">EduTrack</h1>
+                <Sparkles className="h-4 w-4 text-accent animate-pulse" />
+              </div>
+              <p className="text-xs text-muted-foreground">Student Management</p>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 px-4 py-5 space-y-3 overflow-y-auto">
+      {/* Navigation with improved styling */}
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         <TooltipProvider delayDuration={0}>
-          {navItems.map((item) => (
+          {navItems.map((item, index) => (
             <Tooltip key={item.path}>
               <TooltipTrigger asChild>
-                <NavLink
-                  to={item.path}
-                  onClick={() => setIsMobileOpen(false)}
-                  className={cn(
-                    "flex items-center gap-5 px-5 py-5 rounded-2xl text-xl font-semibold transition-all duration-200",
-                    "hover:bg-muted/50",
-                    isActive(item.path)
-                      ? "bg-primary/10 text-primary border border-primary/20 shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
-                    isCollapsed && "justify-center px-4"
-                  )}
+                <motion.div
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.05 }}
                 >
-                  <item.icon
+                  <NavLink
+                    to={item.path}
+                    onClick={() => setIsMobileOpen(false)}
                     className={cn(
-                      "h-7 w-7 shrink-0",
-                      isActive(item.path) && "text-primary"
+                      "flex items-center gap-4 px-4 py-3.5 rounded-xl text-base font-medium transition-all duration-200 group relative overflow-hidden",
+                      isActive(item.path)
+                        ? "bg-primary/15 text-primary shadow-sm"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                      isCollapsed && "justify-center px-3"
                     )}
-                  />
-                  <AnimatePresence>
-                    {!isCollapsed && (
-                      <motion.span
-                        initial={{ opacity: 0, width: 0 }}
-                        animate={{ opacity: 1, width: "auto" }}
-                        exit={{ opacity: 0, width: 0 }}
-                        className="overflow-hidden whitespace-nowrap"
-                      >
-                        {item.label}
-                      </motion.span>
+                  >
+                    {/* Active indicator */}
+                    {isActive(item.path) && (
+                      <motion.div 
+                        layoutId="activeIndicator"
+                        className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-primary rounded-r-full"
+                      />
                     )}
-                  </AnimatePresence>
-                </NavLink>
+                    
+                    <item.icon
+                      className={cn(
+                        "h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110",
+                        isActive(item.path) && "text-primary"
+                      )}
+                    />
+                    <AnimatePresence>
+                      {!isCollapsed && (
+                        <motion.span
+                          initial={{ opacity: 0, width: 0 }}
+                          animate={{ opacity: 1, width: "auto" }}
+                          exit={{ opacity: 0, width: 0 }}
+                          className="overflow-hidden whitespace-nowrap"
+                        >
+                          {item.label}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </NavLink>
+                </motion.div>
               </TooltipTrigger>
               {isCollapsed && (
-                <TooltipContent side="right" className="font-medium text-lg">
+                <TooltipContent side="right" className="font-medium">
                   {item.label}
                 </TooltipContent>
               )}
             </Tooltip>
           ))}
-            {/* Admin Auth Management */}
-            {isAdmin && (
-              <Tooltip>
-                <TooltipTrigger asChild>
+          
+          {/* Admin Auth Management - Only show when confirmed admin */}
+          {!loading && userRole === 'admin' && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <motion.div
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: navItems.length * 0.05 }}
+                >
                   <NavLink
                     to="/auth-management"
                     onClick={() => setIsMobileOpen(false)}
                     className={cn(
-                      "flex items-center gap-5 px-5 py-5 rounded-2xl text-xl font-semibold transition-all duration-200",
-                      "hover:bg-muted/50",
+                      "flex items-center gap-4 px-4 py-3.5 rounded-xl text-base font-medium transition-all duration-200 group relative overflow-hidden mt-4 border border-dashed border-primary/30",
                       isActive("/auth-management")
-                        ? "bg-primary/10 text-primary border border-primary/20 shadow-sm"
-                        : "text-muted-foreground hover:text-foreground",
-                      isCollapsed && "justify-center px-4"
+                        ? "bg-primary/15 text-primary shadow-sm border-solid"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                      isCollapsed && "justify-center px-3"
                     )}
                   >
+                    {isActive("/auth-management") && (
+                      <motion.div 
+                        layoutId="activeIndicator"
+                        className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-primary rounded-r-full"
+                      />
+                    )}
+                    
                     <Shield
                       className={cn(
-                        "h-7 w-7 shrink-0",
+                        "h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110",
                         isActive("/auth-management") && "text-primary"
                       )}
                     />
@@ -157,46 +197,64 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       )}
                     </AnimatePresence>
                   </NavLink>
-                </TooltipTrigger>
-                {isCollapsed && (
-                  <TooltipContent side="right" className="font-medium text-lg">
-                    Auth Management
-                  </TooltipContent>
-                )}
-              </Tooltip>
-            )}
-          </TooltipProvider>
-        </nav>
-
-        {/* User Info & Logout */}
-        <div className="px-4 py-4 border-t border-border/50 space-y-3">
-          {user && !isCollapsed && (
-            <div className="px-2 py-2 rounded-xl bg-secondary/30">
-              <p className="text-sm font-medium text-foreground truncate">{user.email}</p>
-              <p className="text-xs text-muted-foreground">{isAdmin ? 'Administrator' : 'User'}</p>
-            </div>
+                </motion.div>
+              </TooltipTrigger>
+              {isCollapsed && (
+                <TooltipContent side="right" className="font-medium">
+                  Auth Management
+                </TooltipContent>
+              )}
+            </Tooltip>
           )}
-          <Button
-            variant="ghost"
-            onClick={handleLogout}
-            className={cn(
-              "w-full justify-start gap-3 text-muted-foreground hover:text-destructive hover:bg-destructive/10",
-              isCollapsed && "justify-center px-0"
-            )}
-          >
-            <LogOut className="h-5 w-5" />
-            {!isCollapsed && <span>Logout</span>}
-          </Button>
-        </div>
+        </TooltipProvider>
+      </nav>
 
-        {/* Collapse Toggle */}
+      {/* User Info & Logout with enhanced design */}
+      <div className="px-3 py-4 border-t border-border/50 space-y-3 bg-gradient-to-t from-background/50 to-transparent">
+        {user && !isCollapsed && (
+          <motion.div 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="px-3 py-3 rounded-xl bg-gradient-to-r from-secondary/50 to-secondary/30 border border-border/50"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-primary/20 flex items-center justify-center">
+                <span className="text-sm font-bold text-primary">
+                  {user.email?.charAt(0).toUpperCase()}
+                </span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">{user.email}</p>
+                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                  {userRole === 'admin' && <Shield className="h-3 w-3 text-primary" />}
+                  {userRole === 'admin' ? 'Administrator' : userRole === 'teacher' ? 'Teacher' : 'User'}
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        )}
+        
+        <Button
+          variant="ghost"
+          onClick={() => setIsLogoutDialogOpen(true)}
+          className={cn(
+            "w-full justify-start gap-3 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-200",
+            isCollapsed && "justify-center px-0"
+          )}
+        >
+          <LogOut className="h-5 w-5" />
+          {!isCollapsed && <span>Logout</span>}
+        </Button>
+      </div>
+
+      {/* Collapse Toggle with improved design */}
       <div className="p-3 border-t border-border/50">
         <Button
           variant="ghost"
           size="sm"
           onClick={() => setIsCollapsed(!isCollapsed)}
           className={cn(
-            "w-full justify-center gap-2 text-muted-foreground hover:text-foreground",
+            "w-full justify-center gap-2 text-muted-foreground hover:text-foreground hover:bg-muted/50",
             !isCollapsed && "justify-start"
           )}
         >
@@ -217,7 +275,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     <div className="min-h-screen flex w-full bg-background">
       {/* Desktop Sidebar */}
       <motion.aside
-        animate={{ width: isCollapsed ? 84 : 288 }}
+        animate={{ width: isCollapsed ? 72 : 280 }}
         transition={{ duration: 0.2, ease: "easeInOut" }}
         className="hidden lg:flex flex-col border-r border-border/50 bg-card/50 backdrop-blur-xl fixed h-screen z-40"
       >
@@ -252,26 +310,26 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       <div
         className={cn(
           "flex-1 flex flex-col min-h-screen transition-all duration-200",
-          isCollapsed ? "lg:ml-[84px]" : "lg:ml-[288px]"
+          isCollapsed ? "lg:ml-[72px]" : "lg:ml-[280px]"
         )}
       >
         {/* Mobile Header */}
-        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between h-18 px-4 border-b border-border/50 bg-card/80 backdrop-blur-xl">
+        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between h-16 px-4 border-b border-border/50 bg-card/80 backdrop-blur-xl">
           <Button
             variant="ghost"
-            size="lg"
+            size="icon"
             onClick={() => setIsMobileOpen(!isMobileOpen)}
-            className="h-16 w-16 p-0"
+            className="h-10 w-10"
           >
-            {isMobileOpen ? <X className="h-12 w-12" /> : <Menu className="h-12 w-12" />}
+            {isMobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </Button>
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
-              <GraduationCap className="h-6 w-6 text-primary-foreground" />
+          <div className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+              <GraduationCap className="h-5 w-5 text-primary-foreground" />
             </div>
-            <span className="font-bold text-xl text-foreground">EduTrack</span>
+            <span className="font-bold text-lg gradient-text">EduTrack</span>
           </div>
-          <div className="w-14" /> {/* Spacer for centering */}
+          <div className="w-10" />
         </header>
 
         {/* Page Content */}
@@ -279,6 +337,13 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
           {children}
         </main>
       </div>
+
+      {/* Logout Confirmation Dialog */}
+      <LogoutDialog 
+        open={isLogoutDialogOpen} 
+        onOpenChange={setIsLogoutDialogOpen}
+        onConfirm={handleLogout}
+      />
     </div>
   );
 };

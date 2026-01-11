@@ -7,10 +7,16 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, Users, UserPlus, Trash2, ChevronRight } from "lucide-react";
+import { ArrowLeft, Plus, Users, UserPlus, Trash2, ChevronRight, Eye, Edit, Mail, Phone } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import type { Batch, Student } from "@/types/database.types";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const Batches = () => {
   const navigate = useNavigate();
@@ -20,6 +26,8 @@ const Batches = () => {
   const [isAddBatchOpen, setIsAddBatchOpen] = useState(false);
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
   const [deleteStudentId, setDeleteStudentId] = useState<string | null>(null);
+  const [viewStudent, setViewStudent] = useState<Student | null>(null);
+  const [editStudent, setEditStudent] = useState<Student | null>(null);
   const [newBatchName, setNewBatchName] = useState("");
   const [newBatchYear, setNewBatchYear] = useState(new Date().getFullYear());
   const [newStudent, setNewStudent] = useState({
@@ -116,6 +124,31 @@ const Batches = () => {
     },
     onError: () => {
       toast({ title: "Failed to remove student", variant: "destructive" });
+    },
+  });
+
+  // Update student mutation
+  const updateStudentMutation = useMutation({
+    mutationFn: async (student: Student) => {
+      const { error } = await supabase
+        .from("students")
+        .update({
+          full_name: student.full_name,
+          roll_number: student.roll_number,
+          email: student.email,
+          phone_number: student.phone_number,
+        })
+        .eq("id", student.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["batch-students", selectedBatch?.id] });
+      queryClient.invalidateQueries({ queryKey: ["students"] });
+      setEditStudent(null);
+      toast({ title: "Student updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update student", variant: "destructive" });
     },
   });
 
@@ -340,41 +373,37 @@ const Batches = () => {
                             </div>
                           </div>
                           
-                          <Dialog open={deleteStudentId === student.id} onOpenChange={(open) => !open && setDeleteStudentId(null)}>
-                            <DialogTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setDeleteStudentId(student.id);
-                                }}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </DialogTrigger>
-                            <DialogContent onClick={(e) => e.stopPropagation()}>
-                              <DialogHeader>
-                                <DialogTitle>Remove Student</DialogTitle>
-                                <DialogDescription>
-                                  Are you sure you want to remove <strong>{student.full_name}</strong> from this batch? This action cannot be undone.
-                                </DialogDescription>
-                              </DialogHeader>
-                              <DialogFooter className="gap-2">
-                                <Button variant="outline" onClick={() => setDeleteStudentId(null)}>
-                                  Cancel
-                                </Button>
-                                <Button
-                                  variant="destructive"
-                                  onClick={() => removeStudentMutation.mutate(student.id)}
-                                  disabled={removeStudentMutation.isPending}
-                                >
-                                  {removeStudentMutation.isPending ? "Removing..." : "Remove Student"}
-                                </Button>
-                              </DialogFooter>
-                            </DialogContent>
-                          </Dialog>
+                          <div className="flex items-center gap-1">
+                            {/* View Button */}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-muted-foreground hover:text-primary hover:bg-primary/10"
+                              onClick={() => setViewStudent(student)}
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                            
+                            {/* Edit Button */}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-muted-foreground hover:text-blue-500 hover:bg-blue-500/10"
+                              onClick={() => setEditStudent(student)}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            
+                            {/* Delete Button */}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                              onClick={() => setDeleteStudentId(student.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
                       </motion.div>
                     );
@@ -399,6 +428,139 @@ const Batches = () => {
           )}
         </motion.div>
       </div>
+
+      {/* View Student Dialog */}
+      <Dialog open={!!viewStudent} onOpenChange={(open) => !open && setViewStudent(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3">
+              <div className={`h-10 w-10 rounded-xl ${viewStudent ? getStudentColors(viewStudent.full_name).bg : ''} flex items-center justify-center`}>
+                <span className={`text-lg font-bold ${viewStudent ? getStudentColors(viewStudent.full_name).text : ''}`}>
+                  {viewStudent?.full_name.charAt(0).toUpperCase()}
+                </span>
+              </div>
+              Student Details
+            </DialogTitle>
+          </DialogHeader>
+          {viewStudent && (
+            <div className="space-y-4 py-4">
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">Full Name</Label>
+                <p className="font-medium text-foreground">{viewStudent.full_name}</p>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">Roll Number</Label>
+                <p className="font-medium text-foreground">{viewStudent.roll_number}</p>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground flex items-center gap-1">
+                  <Mail className="h-3 w-3" /> Email
+                </Label>
+                <p className="font-medium text-foreground">{viewStudent.email}</p>
+              </div>
+              {viewStudent.phone_number && (
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Phone className="h-3 w-3" /> Phone Number
+                  </Label>
+                  <p className="font-medium text-foreground">{viewStudent.phone_number}</p>
+                </div>
+              )}
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">Status</Label>
+                <p className="font-medium text-foreground capitalize">{viewStudent.status}</p>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs text-muted-foreground">Enrollment Date</Label>
+                <p className="font-medium text-foreground">{new Date(viewStudent.enrollment_date).toLocaleDateString()}</p>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setViewStudent(null)}>Close</Button>
+            <Button onClick={() => { setEditStudent(viewStudent); setViewStudent(null); }}>
+              <Edit className="h-4 w-4 mr-2" />
+              Edit
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Student Dialog */}
+      <Dialog open={!!editStudent} onOpenChange={(open) => !open && setEditStudent(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Student</DialogTitle>
+            <DialogDescription>Update student information</DialogDescription>
+          </DialogHeader>
+          {editStudent && (
+            <div className="space-y-4">
+              <div>
+                <Label>Full Name</Label>
+                <Input
+                  value={editStudent.full_name}
+                  onChange={(e) => setEditStudent({ ...editStudent, full_name: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Roll Number</Label>
+                <Input
+                  value={editStudent.roll_number}
+                  onChange={(e) => setEditStudent({ ...editStudent, roll_number: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Email</Label>
+                <Input
+                  type="email"
+                  value={editStudent.email}
+                  onChange={(e) => setEditStudent({ ...editStudent, email: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Phone Number</Label>
+                <Input
+                  value={editStudent.phone_number || ''}
+                  onChange={(e) => setEditStudent({ ...editStudent, phone_number: e.target.value })}
+                />
+              </div>
+            </div>
+          )}
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setEditStudent(null)}>Cancel</Button>
+            <Button 
+              onClick={() => editStudent && updateStudentMutation.mutate(editStudent)}
+              disabled={updateStudentMutation.isPending}
+            >
+              {updateStudentMutation.isPending ? "Saving..." : "Save Changes"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Student Dialog */}
+      <Dialog open={!!deleteStudentId} onOpenChange={(open) => !open && setDeleteStudentId(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove Student</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to remove this student? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setDeleteStudentId(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => deleteStudentId && removeStudentMutation.mutate(deleteStudentId)}
+              disabled={removeStudentMutation.isPending}
+            >
+              {removeStudentMutation.isPending ? "Removing..." : "Remove Student"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
