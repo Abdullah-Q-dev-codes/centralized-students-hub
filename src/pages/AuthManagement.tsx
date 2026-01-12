@@ -2,15 +2,16 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   UserPlus, Users, Shield, Trash2, Edit, 
-  Loader2, Search, ChevronDown, AlertTriangle,
-  ShieldCheck, GraduationCap, User, Fingerprint
+  Loader2, Search, AlertTriangle,
+  ShieldCheck, GraduationCap, User, KeyRound,
+  CheckCircle, Lock, Sparkles
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/hooks/useAuth';
-import { useWebAuthn } from '@/hooks/useWebAuthn';
+import { useSecurePIN } from '@/hooks/useSecurePIN';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Dialog,
@@ -38,6 +39,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { z } from 'zod';
+import { PINRegistrationDialog } from '@/components/auth/PINRegistrationDialog';
 
 type AppRole = 'admin' | 'teacher' | 'student' | 'moderator' | 'user';
 type DbRole = 'admin' | 'teacher' | 'student';
@@ -48,7 +50,7 @@ interface UserWithRole {
   created_at: string;
   role: AppRole | null;
   full_name: string | null;
-  hasFingerprint?: boolean;
+  hasPIN?: boolean;
 }
 
 const addUserSchema = z.object({
@@ -60,8 +62,8 @@ const addUserSchema = z.object({
 
 const AuthManagement = () => {
   const { toast } = useToast();
-  const { isAdmin, user: currentUser } = useAuth();
-  const { registerCredential, deleteCredential, getCredentials, isSupported, isLoading: webAuthnLoading } = useWebAuthn();
+  const { isAdmin, user: currentUser, loading: authLoading, userRole } = useAuth();
+  const { getPINCredentials, deletePIN, isLoading: pinLoading } = useSecurePIN();
   
   const [users, setUsers] = useState<UserWithRole[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -71,9 +73,10 @@ const AuthManagement = () => {
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<UserWithRole | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isFingerprintDialogOpen, setIsFingerprintDialogOpen] = useState(false);
-  const [fingerprintUser, setFingerprintUser] = useState<UserWithRole | null>(null);
-  const [userCredentials, setUserCredentials] = useState<any[]>([]);
+  const [isPINDialogOpen, setIsPINDialogOpen] = useState(false);
+  const [pinUser, setPINUser] = useState<UserWithRole | null>(null);
+  const [userPINCredentials, setUserPINCredentials] = useState<any[]>([]);
+  const [isPINManageDialogOpen, setIsPINManageDialogOpen] = useState(false);
 
   // Form states
   const [newUser, setNewUser] = useState({
@@ -89,28 +92,26 @@ const AuthManagement = () => {
     try {
       setIsLoading(true);
       
-      // Fetch user roles
       const { data: rolesData, error: rolesError } = await supabase
         .from('user_roles')
         .select('user_id, role');
 
       if (rolesError) throw rolesError;
 
-      // Fetch profiles for user info
       const { data: profilesData, error: profilesError } = await supabase
         .from('profiles')
         .select('*');
 
       if (profilesError) throw profilesError;
 
-      // Fetch user credentials to check fingerprint status
+      // Fetch PIN credentials to check PIN status
       const { data: credentialsData } = await supabase
         .from('user_credentials')
-        .select('user_id');
+        .select('user_id')
+        .eq('credential_type', 'secure_pin');
 
-      const usersWithCredentials = new Set(credentialsData?.map(c => c.user_id) || []);
+      const usersWithPIN = new Set(credentialsData?.map(c => c.user_id) || []);
 
-      // Combine the data
       const usersWithRoles: UserWithRole[] = profilesData.map((profile: any) => {
         const roleRecord = rolesData?.find((r: any) => r.user_id === profile['roll number']);
         return {
@@ -119,7 +120,7 @@ const AuthManagement = () => {
           created_at: new Date().toISOString(),
           role: roleRecord?.role as AppRole || null,
           full_name: profile.full_name,
-          hasFingerprint: usersWithCredentials.has(profile['roll number']),
+          hasPIN: usersWithPIN.has(profile['roll number']),
         };
       });
 
@@ -136,66 +137,45 @@ const AuthManagement = () => {
     }
   };
 
-  const handleOpenFingerprintDialog = async (user: UserWithRole) => {
-    setFingerprintUser(user);
-    const credentials = await getCredentials(user.id);
-    setUserCredentials(credentials);
-    setIsFingerprintDialogOpen(true);
+  const handleOpenPINManageDialog = async (user: UserWithRole) => {
+    setPINUser(user);
+    const credentials = await getPINCredentials(user.id);
+    setUserPINCredentials(credentials);
+    setIsPINManageDialogOpen(true);
   };
 
-  const handleRegisterFingerprint = async () => {
-    if (!fingerprintUser) return;
-
-    const success = await registerCredential(
-      fingerprintUser.id,
-      fingerprintUser.full_name || 'Unknown',
-      fingerprintUser.email
-    );
-
-    if (success) {
-      toast({
-        title: "Fingerprint Registered",
-        description: `Fingerprint has been registered for ${fingerprintUser.email}`,
-      });
-      const credentials = await getCredentials(fingerprintUser.id);
-      setUserCredentials(credentials);
-      fetchUsers();
-    } else {
-      toast({
-        title: "Registration Failed",
-        description: "Failed to register fingerprint. Please try again.",
-        variant: "destructive",
-      });
-    }
+  const handleRegisterPIN = (user: UserWithRole) => {
+    setPINUser(user);
+    setIsPINDialogOpen(true);
   };
 
-  const handleDeleteFingerprint = async (credentialId: string) => {
-    const success = await deleteCredential(credentialId);
+  const handleDeletePIN = async (credentialId: string) => {
+    const success = await deletePIN(credentialId);
     
     if (success) {
       toast({
-        title: "Fingerprint Removed",
-        description: "Fingerprint credential has been removed.",
+        title: "PIN Removed",
+        description: "Secure PIN credential has been removed.",
       });
-      if (fingerprintUser) {
-        const credentials = await getCredentials(fingerprintUser.id);
-        setUserCredentials(credentials);
+      if (pinUser) {
+        const credentials = await getPINCredentials(pinUser.id);
+        setUserPINCredentials(credentials);
       }
       fetchUsers();
     } else {
       toast({
         title: "Error",
-        description: "Failed to remove fingerprint.",
+        description: "Failed to remove PIN.",
         variant: "destructive",
       });
     }
   };
 
   useEffect(() => {
-    if (isAdmin) {
+    if (!authLoading && userRole === 'admin') {
       fetchUsers();
     }
-  }, [isAdmin]);
+  }, [authLoading, userRole]);
 
   const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -214,7 +194,6 @@ const AuthManagement = () => {
     setIsSubmitting(true);
 
     try {
-      // Create user via Supabase Auth
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: newUser.email,
         password: newUser.password,
@@ -230,12 +209,10 @@ const AuthManagement = () => {
       if (authError) throw authError;
 
       if (authData.user) {
-        // Map role to DB-compatible role
         const dbRole: DbRole = newUser.role === 'user' || newUser.role === 'moderator' 
           ? 'student' 
           : newUser.role as DbRole;
 
-        // Add role to user_roles table
         const { error: roleError } = await supabase
           .from('user_roles')
           .insert([{
@@ -271,12 +248,10 @@ const AuthManagement = () => {
     setIsSubmitting(true);
 
     try {
-      // Map role to DB-compatible role
       const dbRole: DbRole = editRole === 'user' || editRole === 'moderator' 
         ? 'student' 
         : editRole as DbRole;
 
-      // Check if role exists, then update or insert
       const { data: existingRole } = await supabase
         .from('user_roles')
         .select('*')
@@ -323,7 +298,6 @@ const AuthManagement = () => {
     setIsSubmitting(true);
 
     try {
-      // Delete user role first
       const { error: roleError } = await supabase
         .from('user_roles')
         .delete()
@@ -333,7 +307,7 @@ const AuthManagement = () => {
 
       toast({
         title: "User Role Removed",
-        description: "User role has been removed. Note: Full user deletion requires Supabase dashboard access.",
+        description: "User role has been removed.",
       });
 
       setDeleteUserId(null);
@@ -380,53 +354,105 @@ const AuthManagement = () => {
     }
   };
 
-  if (!isAdmin) {
+  // Show loading while checking auth
+  if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="flex flex-col items-center gap-4"
+        >
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-muted-foreground">Verifying access...</p>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // Only show access denied after auth is confirmed
+  if (!authLoading && userRole !== 'admin') {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="glass-card rounded-2xl p-8 text-center space-y-4 max-w-md"
+          className="glass-card-premium rounded-3xl p-8 text-center space-y-6 max-w-md relative overflow-hidden"
         >
-          <div className="mx-auto w-16 h-16 rounded-full bg-destructive/20 flex items-center justify-center">
-            <AlertTriangle className="h-8 w-8 text-destructive" />
+          {/* Decorative elements */}
+          <div className="absolute -top-20 -right-20 w-40 h-40 bg-destructive/10 rounded-full blur-3xl" />
+          <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-destructive/10 rounded-full blur-3xl" />
+          
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 200, delay: 0.2 }}
+            className="relative mx-auto w-20 h-20 rounded-2xl bg-destructive/20 flex items-center justify-center"
+          >
+            <AlertTriangle className="h-10 w-10 text-destructive" />
+          </motion.div>
+          
+          <div className="relative space-y-2">
+            <h2 className="text-2xl font-bold text-foreground">Access Denied</h2>
+            <p className="text-muted-foreground">
+              Only administrators can access the Authentication Management module.
+            </p>
           </div>
-          <h2 className="text-2xl font-bold text-foreground">Access Denied</h2>
-          <p className="text-muted-foreground">
-            Only administrators can access the Authentication Management module.
-          </p>
+          
+          <div className="relative flex items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Lock className="h-4 w-4" />
+            <span>Protected Area</span>
+          </div>
         </motion.div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen p-6 space-y-8">
+    <div className="min-h-screen p-6 space-y-8 relative">
+      {/* Background decorations */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-0 right-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl animate-float" />
+        <div className="absolute bottom-1/4 left-1/4 w-80 h-80 bg-accent/5 rounded-full blur-3xl animate-float" style={{ animationDelay: '-3s' }} />
+      </div>
+
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col md:flex-row md:items-center justify-between gap-4"
+        className="relative flex flex-col md:flex-row md:items-center justify-between gap-4"
       >
         <div className="space-y-2">
-          <h1 className="text-4xl font-bold">
-            <span className="gradient-text">Authentication</span>
-            <span className="text-foreground"> Management</span>
-          </h1>
-          <p className="text-muted-foreground flex items-center gap-2">
-            <Shield className="h-5 w-5 text-primary" />
-            Manage users, roles, and access permissions
-          </p>
+          <div className="flex items-center gap-3">
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 200 }}
+              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-lg shadow-primary/30"
+            >
+              <Shield className="h-6 w-6 text-primary-foreground" />
+            </motion.div>
+            <div>
+              <h1 className="text-3xl md:text-4xl font-bold">
+                <span className="gradient-text">Authentication</span>
+                <span className="text-foreground"> Management</span>
+              </h1>
+              <p className="text-muted-foreground flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary" />
+                Manage users, roles, and secure PIN access
+              </p>
+            </div>
+          </div>
         </div>
 
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg shadow-primary/25">
+            <Button className="btn-premium text-primary-foreground shadow-lg shadow-primary/25">
               <UserPlus className="h-5 w-5 mr-2" />
               Add User
             </Button>
           </DialogTrigger>
-          <DialogContent className="glass-card border-border">
+          <DialogContent className="glass-card-premium border-border">
             <DialogHeader>
               <DialogTitle className="text-xl font-bold gradient-text">Add New User</DialogTitle>
               <DialogDescription className="text-muted-foreground">
@@ -440,7 +466,7 @@ const AuthManagement = () => {
                   value={newUser.fullName}
                   onChange={(e) => setNewUser({ ...newUser, fullName: e.target.value })}
                   placeholder="John Doe"
-                  className="bg-secondary/50"
+                  className="bg-secondary/30 border-border/50"
                 />
                 {formErrors.fullName && (
                   <p className="text-sm text-destructive">{formErrors.fullName}</p>
@@ -453,7 +479,7 @@ const AuthManagement = () => {
                   value={newUser.email}
                   onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
                   placeholder="user@example.com"
-                  className="bg-secondary/50"
+                  className="bg-secondary/30 border-border/50"
                 />
                 {formErrors.email && (
                   <p className="text-sm text-destructive">{formErrors.email}</p>
@@ -466,7 +492,7 @@ const AuthManagement = () => {
                   value={newUser.password}
                   onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
                   placeholder="••••••••"
-                  className="bg-secondary/50"
+                  className="bg-secondary/30 border-border/50"
                 />
                 {formErrors.password && (
                   <p className="text-sm text-destructive">{formErrors.password}</p>
@@ -478,7 +504,7 @@ const AuthManagement = () => {
                   value={newUser.role}
                   onValueChange={(value) => setNewUser({ ...newUser, role: value as AppRole })}
                 >
-                  <SelectTrigger className="bg-secondary/50">
+                  <SelectTrigger className="bg-secondary/30 border-border/50">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -519,7 +545,7 @@ const AuthManagement = () => {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search users..."
-          className="pl-10 bg-secondary/50"
+          className="pl-10 bg-secondary/30 border-border/50 focus:border-primary"
         />
       </motion.div>
 
@@ -528,27 +554,35 @@ const AuthManagement = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="glass-card rounded-2xl overflow-hidden"
+        className="glass-card-premium rounded-2xl overflow-hidden relative"
       >
-        <div className="p-6 border-b border-border">
+        <div className="p-6 border-b border-border/50">
           <div className="flex items-center gap-3">
-            <Users className="h-6 w-6 text-primary" />
-            <h2 className="text-xl font-semibold text-foreground">Users</h2>
-            <span className="text-sm text-muted-foreground">({filteredUsers.length})</span>
+            <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
+              <Users className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h2 className="text-xl font-semibold text-foreground">Users</h2>
+              <p className="text-sm text-muted-foreground">{filteredUsers.length} users found</p>
+            </div>
           </div>
         </div>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <div className="flex items-center justify-center py-16">
+            <div className="flex flex-col items-center gap-4">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <p className="text-muted-foreground">Loading users...</p>
+            </div>
           </div>
         ) : filteredUsers.length === 0 ? (
-          <div className="text-center py-12 text-muted-foreground">
-            <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p>No users found</p>
+          <div className="text-center py-16 text-muted-foreground">
+            <Users className="h-16 w-16 mx-auto mb-4 opacity-30" />
+            <p className="text-lg">No users found</p>
+            <p className="text-sm">Try adjusting your search</p>
           </div>
         ) : (
-          <div className="divide-y divide-border">
+          <div className="divide-y divide-border/30">
             <AnimatePresence>
               {filteredUsers.map((user, index) => (
                 <motion.div
@@ -556,39 +590,52 @@ const AuthManagement = () => {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 20 }}
-                  transition={{ delay: index * 0.05 }}
-                  className="p-4 hover:bg-secondary/30 transition-colors"
+                  transition={{ delay: index * 0.03 }}
+                  className="p-4 hover:bg-secondary/20 transition-colors group"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                        {getRoleIcon(user.role)}
-                      </div>
+                      <motion.div 
+                        whileHover={{ scale: 1.05 }}
+                        className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center ring-2 ring-border/50 group-hover:ring-primary/30 transition-all"
+                      >
+                        <span className="text-lg font-bold text-primary">
+                          {user.full_name?.charAt(0).toUpperCase() || 'U'}
+                        </span>
+                      </motion.div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <p className="font-medium text-foreground">{user.full_name || 'Unknown'}</p>
-                          {user.hasFingerprint && (
-                            <span title="Fingerprint registered">
-                              <Fingerprint className="h-4 w-4 text-primary" />
+                          <p className="font-semibold text-foreground">{user.full_name || 'Unknown'}</p>
+                          {user.hasPIN && (
+                            <span title="Secure PIN registered" className="flex items-center gap-1 text-xs text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+                              <KeyRound className="h-3 w-3" />
+                              PIN
                             </span>
                           )}
                         </div>
                         <p className="text-sm text-muted-foreground">{user.email}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getRoleBadgeClass(user.role)}`}>
+                    <div className="flex items-center gap-2">
+                      <span className={`px-3 py-1.5 rounded-full text-xs font-medium border ${getRoleBadgeClass(user.role)} flex items-center gap-1.5`}>
+                        {getRoleIcon(user.role)}
                         {user.role || 'No Role'}
                       </span>
+                      
+                      {/* PIN Management Button */}
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => handleOpenFingerprintDialog(user)}
-                        className={user.hasFingerprint ? "text-primary hover:text-primary/80" : "text-muted-foreground hover:text-primary"}
-                        title={user.hasFingerprint ? "Manage fingerprint" : "Add fingerprint"}
+                        onClick={() => user.hasPIN ? handleOpenPINManageDialog(user) : handleRegisterPIN(user)}
+                        className={user.hasPIN 
+                          ? "text-primary hover:text-primary/80 hover:bg-primary/10" 
+                          : "text-muted-foreground hover:text-primary hover:bg-primary/10"
+                        }
+                        title={user.hasPIN ? "Manage PIN" : "Add PIN"}
                       >
-                        <Fingerprint className="h-4 w-4" />
+                        <KeyRound className="h-4 w-4" />
                       </Button>
+                      
                       <Button
                         variant="ghost"
                         size="icon"
@@ -597,7 +644,7 @@ const AuthManagement = () => {
                           setEditRole(user.role || 'user');
                           setIsEditDialogOpen(true);
                         }}
-                        className="text-muted-foreground hover:text-primary"
+                        className="text-muted-foreground hover:text-primary hover:bg-primary/10"
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
@@ -606,7 +653,7 @@ const AuthManagement = () => {
                         size="icon"
                         onClick={() => setDeleteUserId(user.id)}
                         disabled={user.id === currentUser?.id}
-                        className="text-muted-foreground hover:text-destructive disabled:opacity-30"
+                        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-30"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -621,7 +668,7 @@ const AuthManagement = () => {
 
       {/* Edit Role Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="glass-card border-border">
+        <DialogContent className="glass-card-premium border-border">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">Edit User Role</DialogTitle>
             <DialogDescription className="text-muted-foreground">
@@ -632,7 +679,7 @@ const AuthManagement = () => {
             <div className="space-y-2">
               <Label>Role</Label>
               <Select value={editRole} onValueChange={(value) => setEditRole(value as AppRole)}>
-                <SelectTrigger className="bg-secondary/50">
+                <SelectTrigger className="bg-secondary/30 border-border/50">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -661,7 +708,7 @@ const AuthManagement = () => {
 
       {/* Delete Confirmation */}
       <AlertDialog open={!!deleteUserId} onOpenChange={() => setDeleteUserId(null)}>
-        <AlertDialogContent className="glass-card border-border">
+        <AlertDialogContent className="glass-card-premium border-border">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete User?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -681,89 +728,101 @@ const AuthManagement = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Fingerprint Management Dialog */}
-      <Dialog open={isFingerprintDialogOpen} onOpenChange={setIsFingerprintDialogOpen}>
-        <DialogContent className="glass-card border-border">
+      {/* PIN Management Dialog */}
+      <Dialog open={isPINManageDialogOpen} onOpenChange={setIsPINManageDialogOpen}>
+        <DialogContent className="glass-card-premium border-border">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold flex items-center gap-2">
-              <Fingerprint className="h-6 w-6 text-primary" />
-              Fingerprint Management
+              <KeyRound className="h-6 w-6 text-primary" />
+              PIN Management
             </DialogTitle>
             <DialogDescription className="text-muted-foreground">
-              Manage fingerprint credentials for {fingerprintUser?.email}
+              Manage secure PIN for {pinUser?.email}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 mt-4">
-            {!isSupported && (
-              <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-4 text-sm text-destructive">
-                Fingerprint authentication is not supported on this device/browser.
-              </div>
-            )}
-            
-            {userCredentials.length > 0 ? (
+            {userPINCredentials.length > 0 ? (
               <div className="space-y-2">
-                <Label>Registered Fingerprints</Label>
+                <Label>Registered PINs</Label>
                 <div className="space-y-2">
-                  {userCredentials.map((cred) => (
-                    <div 
-                      key={cred.id} 
-                      className="flex items-center justify-between p-3 bg-secondary/50 rounded-lg"
+                  {userPINCredentials.map((cred) => (
+                    <motion.div 
+                      key={cred.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="flex items-center justify-between p-4 bg-secondary/30 rounded-xl border border-border/50"
                     >
                       <div className="flex items-center gap-3">
-                        <Fingerprint className="h-5 w-5 text-primary" />
+                        <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+                          <KeyRound className="h-5 w-5 text-primary" />
+                        </div>
                         <div>
-                          <p className="text-sm font-medium">{cred.device_name || 'Unknown Device'}</p>
+                          <p className="text-sm font-medium flex items-center gap-2">
+                            <CheckCircle className="h-4 w-4 text-success" />
+                            Secure PIN Active
+                          </p>
                           <p className="text-xs text-muted-foreground">
-                            Added: {new Date(cred.created_at).toLocaleDateString()}
+                            Created: {new Date(cred.created_at).toLocaleDateString()}
                           </p>
                         </div>
                       </div>
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => handleDeleteFingerprint(cred.id)}
-                        className="text-muted-foreground hover:text-destructive"
-                        disabled={webAuthnLoading}
+                        onClick={() => handleDeletePIN(cred.id)}
+                        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                        disabled={pinLoading}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               </div>
             ) : (
-              <div className="text-center py-6 text-muted-foreground">
-                <Fingerprint className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>No fingerprint registered for this user</p>
+              <div className="text-center py-8 text-muted-foreground">
+                <KeyRound className="h-16 w-16 mx-auto mb-4 opacity-30" />
+                <p className="text-lg">No PIN registered</p>
+                <p className="text-sm">Create a secure PIN for this user</p>
               </div>
             )}
 
             <div className="flex gap-3 pt-4">
               <Button
                 variant="outline"
-                onClick={() => setIsFingerprintDialogOpen(false)}
+                onClick={() => setIsPINManageDialogOpen(false)}
                 className="flex-1"
               >
                 Close
               </Button>
               <Button 
-                onClick={handleRegisterFingerprint} 
+                onClick={() => {
+                  setIsPINManageDialogOpen(false);
+                  handleRegisterPIN(pinUser!);
+                }} 
                 className="flex-1"
-                disabled={!isSupported || webAuthnLoading}
+                disabled={pinLoading}
               >
-                {webAuthnLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <>
-                    <Fingerprint className="h-4 w-4 mr-2" />
-                    Add Fingerprint
-                  </>
-                )}
+                <KeyRound className="h-4 w-4 mr-2" />
+                {userPINCredentials.length > 0 ? 'Add New PIN' : 'Create PIN'}
               </Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* PIN Registration Dialog */}
+      {pinUser && (
+        <PINRegistrationDialog
+          open={isPINDialogOpen}
+          onOpenChange={setIsPINDialogOpen}
+          userId={pinUser.id}
+          userEmail={pinUser.email}
+          onSuccess={() => {
+            fetchUsers();
+          }}
+        />
+      )}
     </div>
   );
 };
