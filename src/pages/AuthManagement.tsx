@@ -10,12 +10,10 @@ import {
   Loader2,
   Search,
   Mail,
-  Key,
-  CheckCircle2,
-  AlertTriangle,
-  ChevronRight,
   RefreshCw,
-  Smartphone
+  Hand,
+  Plus,
+  Sparkles
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,9 +48,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { useWebAuthn } from "@/hooks/useWebAuthn";
+import { useTouchFingerprint, FingerprintCredential } from "@/hooks/useTouchFingerprint";
 import { supabase } from "@/integrations/supabase/client";
-import { FingerprintRegistrationDialog } from "@/components/auth/FingerprintRegistrationDialog";
+import { TouchFingerprintRegisterDialog } from "@/components/auth/TouchFingerprintRegisterDialog";
 import { z } from "zod";
 
 // Validation schemas
@@ -72,21 +70,14 @@ interface UserWithRole {
   fullName: string;
   role: UIRole;
   hasFingerprint: boolean;
+  fingerprintCount: number;
   createdAt: string;
-}
-
-interface FingerprintCredential {
-  id: string;
-  user_id: string;
-  device_name: string | null;
-  created_at: string;
-  last_used_at: string | null;
 }
 
 const AuthManagement = () => {
   const { toast } = useToast();
   const { user, loading, userRole } = useAuth();
-  const { getCredentials, deleteCredential, isSupported } = useWebAuthn();
+  const { getUserFingerprints, deleteFingerprint } = useTouchFingerprint();
   
   const [users, setUsers] = useState<UserWithRole[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(true);
@@ -125,11 +116,11 @@ const AuthManagement = () => {
 
       if (profilesError) throw profilesError;
 
-      // Get fingerprint credentials
+      // Get fingerprint credentials (touch fingerprints)
       const { data: credentials, error: credError } = await supabase
         .from('user_credentials')
         .select('*')
-        .eq('credential_type', 'fingerprint');
+        .eq('credential_type', 'touch_fingerprint');
 
       if (credError) throw credError;
 
@@ -138,7 +129,7 @@ const AuthManagement = () => {
 
       roles?.forEach(role => {
         const profile = profiles?.find(p => p['roll number'] === role.user_id);
-        const hasFingerprint = credentials?.some(c => c.user_id === role.user_id) || false;
+        const userCredentials = credentials?.filter(c => c.user_id === role.user_id) || [];
         
         let uiRole: UIRole = 'user';
         if (role.role === 'admin') uiRole = 'admin';
@@ -150,7 +141,8 @@ const AuthManagement = () => {
           email: profile?.email || 'Unknown',
           fullName: profile?.full_name || 'Unknown User',
           role: uiRole,
-          hasFingerprint,
+          hasFingerprint: userCredentials.length > 0,
+          fingerprintCount: userCredentials.length,
           createdAt: role.created_at || new Date().toISOString(),
         });
       });
@@ -322,22 +314,22 @@ const AuthManagement = () => {
 
   const handleOpenFingerprintManage = async (targetUser: UserWithRole) => {
     setSelectedUser(targetUser);
-    const credentials = await getCredentials(targetUser.id);
-    setUserFingerprints(credentials as FingerprintCredential[]);
+    const credentials = await getUserFingerprints(targetUser.id);
+    setUserFingerprints(credentials);
     setIsFingerprintManageDialogOpen(true);
   };
 
   const handleDeleteFingerprint = async (credentialId: string) => {
-    const success = await deleteCredential(credentialId);
+    const success = await deleteFingerprint(credentialId);
     
     if (success) {
       toast({
         title: "Fingerprint Removed",
-        description: "Biometric credential has been removed.",
+        description: "Touch fingerprint has been removed.",
       });
       if (selectedUser) {
-        const credentials = await getCredentials(selectedUser.id);
-        setUserFingerprints(credentials as FingerprintCredential[]);
+        const credentials = await getUserFingerprints(selectedUser.id);
+        setUserFingerprints(credentials);
       }
       fetchUsers();
     } else {
@@ -358,14 +350,6 @@ const AuthManagement = () => {
     u.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
     u.fullName.toLowerCase().includes(searchQuery.toLowerCase())
   );
-
-  const getRoleBadgeVariant = (role: UIRole) => {
-    switch (role) {
-      case 'admin': return 'default';
-      case 'teacher': return 'secondary';
-      default: return 'outline';
-    }
-  };
 
   const getRoleColor = (role: UIRole) => {
     switch (role) {
@@ -390,7 +374,7 @@ const AuthManagement = () => {
         <Card className="max-w-md glass-card-premium">
           <CardHeader className="text-center">
             <div className="mx-auto mb-4 p-3 rounded-full bg-destructive/10 w-fit">
-              <AlertTriangle className="h-8 w-8 text-destructive" />
+              <Shield className="h-8 w-8 text-destructive" />
             </div>
             <CardTitle className="text-foreground">Access Denied</CardTitle>
             <CardDescription>
@@ -424,9 +408,10 @@ const AuthManagement = () => {
                   <Shield className="h-6 w-6 text-primary" />
                 </div>
                 <h1 className="text-3xl font-bold text-foreground">Auth Management</h1>
+                <Sparkles className="h-5 w-5 text-accent animate-pulse" />
               </div>
               <p className="text-muted-foreground">
-                Manage users, roles, and biometric authentication
+                Manage users, roles, and touch fingerprint authentication
               </p>
             </div>
 
@@ -533,8 +518,9 @@ const AuthManagement = () => {
           transition={{ delay: 0.1 }}
           className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8"
         >
-          <Card className="glass-card border-border/50">
-            <CardContent className="p-6">
+          <Card className="glass-card border-border/50 overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-20 h-20 bg-primary/10 rounded-full blur-2xl" />
+            <CardContent className="p-6 relative">
               <div className="flex items-center gap-4">
                 <div className="p-3 rounded-xl bg-primary/10">
                   <Users className="h-6 w-6 text-primary" />
@@ -546,11 +532,12 @@ const AuthManagement = () => {
               </div>
             </CardContent>
           </Card>
-          <Card className="glass-card border-border/50">
-            <CardContent className="p-6">
+          <Card className="glass-card border-border/50 overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-20 h-20 bg-accent/10 rounded-full blur-2xl" />
+            <CardContent className="p-6 relative">
               <div className="flex items-center gap-4">
                 <div className="p-3 rounded-xl bg-accent/10">
-                  <Fingerprint className="h-6 w-6 text-accent" />
+                  <Hand className="h-6 w-6 text-accent" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-foreground">
@@ -561,8 +548,9 @@ const AuthManagement = () => {
               </div>
             </CardContent>
           </Card>
-          <Card className="glass-card border-border/50">
-            <CardContent className="p-6">
+          <Card className="glass-card border-border/50 overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-20 h-20 bg-primary/10 rounded-full blur-2xl" />
+            <CardContent className="p-6 relative">
               <div className="flex items-center gap-4">
                 <div className="p-3 rounded-xl bg-primary/10">
                   <Shield className="h-6 w-6 text-primary" />
@@ -629,7 +617,7 @@ const AuthManagement = () => {
                       <div className="flex items-center justify-between gap-4">
                         <div className="flex items-center gap-4 flex-1 min-w-0">
                           {/* Avatar */}
-                          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0">
+                          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center shrink-0 ring-2 ring-primary/10">
                             <span className="text-lg font-bold text-primary">
                               {targetUser.fullName.charAt(0).toUpperCase()}
                             </span>
@@ -642,7 +630,10 @@ const AuthManagement = () => {
                                 {targetUser.fullName}
                               </p>
                               {targetUser.hasFingerprint && (
-                                <Fingerprint className="h-4 w-4 text-primary shrink-0" />
+                                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10">
+                                  <Fingerprint className="h-3 w-3 text-primary" />
+                                  <span className="text-xs text-primary font-medium">{targetUser.fingerprintCount}</span>
+                                </div>
                               )}
                             </div>
                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -766,11 +757,11 @@ const AuthManagement = () => {
         <DialogContent className="glass-card-premium border-border/50 max-w-md">
           <DialogHeader>
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-primary/10">
-                <Fingerprint className="h-5 w-5 text-primary" />
+              <div className="p-2 rounded-xl bg-gradient-to-br from-primary/20 to-accent/10">
+                <Hand className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <DialogTitle className="text-foreground">Fingerprint Management</DialogTitle>
+                <DialogTitle className="text-foreground">Touch Fingerprints</DialogTitle>
                 <DialogDescription>
                   {selectedUser?.email}
                 </DialogDescription>
@@ -779,64 +770,70 @@ const AuthManagement = () => {
           </DialogHeader>
 
           <div className="space-y-4 py-4">
-            {!isSupported ? (
+            {userFingerprints.length === 0 ? (
               <div className="text-center py-6">
-                <Smartphone className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <p className="text-muted-foreground">
-                  Fingerprint authentication is not supported on this device.
-                </p>
-              </div>
-            ) : userFingerprints.length === 0 ? (
-              <div className="text-center py-6">
-                <Fingerprint className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                <motion.div
+                  animate={{ scale: [1, 1.05, 1] }}
+                  transition={{ repeat: Infinity, duration: 2 }}
+                  className="mx-auto w-20 h-20 rounded-full bg-gradient-to-br from-primary/20 to-accent/10 flex items-center justify-center mb-4"
+                >
+                  <Fingerprint className="h-10 w-10 text-primary" />
+                </motion.div>
                 <p className="text-muted-foreground mb-4">
-                  No fingerprints registered
+                  No fingerprints registered yet
                 </p>
                 <Button
                   onClick={() => selectedUser && handleAddFingerprint(selectedUser)}
-                  className="bg-gradient-to-r from-primary to-primary/80"
+                  className="bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70"
                 >
-                  <Fingerprint className="h-4 w-4 mr-2" />
-                  Add Fingerprint
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Touch Fingerprint
                 </Button>
               </div>
             ) : (
               <>
-                {userFingerprints.map((fp) => (
-                  <Card key={fp.id} className="bg-secondary/30 border-border/50">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 rounded-lg bg-primary/10">
-                            <Fingerprint className="h-4 w-4 text-primary" />
+                {userFingerprints.map((fp, index) => (
+                  <motion.div
+                    key={fp.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.1 }}
+                  >
+                    <Card className="bg-secondary/30 border-border/50">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="p-2 rounded-lg bg-primary/10">
+                              <Fingerprint className="h-4 w-4 text-primary" />
+                            </div>
+                            <div>
+                              <p className="font-medium text-foreground text-sm">
+                                {fp.device_name || 'Touch Fingerprint'}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                Added {new Date(fp.created_at).toLocaleDateString()}
+                              </p>
+                            </div>
                           </div>
-                          <div>
-                            <p className="font-medium text-foreground text-sm">
-                              {fp.device_name || 'Fingerprint'}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              Added {new Date(fp.created_at).toLocaleDateString()}
-                            </p>
-                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDeleteFingerprint(fp.id)}
+                            className="text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDeleteFingerprint(fp.id)}
-                          className="text-destructive hover:bg-destructive/10"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
+                      </CardContent>
+                    </Card>
+                  </motion.div>
                 ))}
                 <Button
                   onClick={() => selectedUser && handleAddFingerprint(selectedUser)}
                   variant="outline"
-                  className="w-full"
+                  className="w-full border-dashed"
                 >
-                  <Fingerprint className="h-4 w-4 mr-2" />
+                  <Plus className="h-4 w-4 mr-2" />
                   Add Another Fingerprint
                 </Button>
               </>
@@ -845,16 +842,16 @@ const AuthManagement = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Fingerprint Registration Dialog */}
+      {/* Touch Fingerprint Registration Dialog */}
       {selectedUser && (
-        <FingerprintRegistrationDialog
+        <TouchFingerprintRegisterDialog
           open={isFingerprintDialogOpen}
           onOpenChange={setIsFingerprintDialogOpen}
           userId={selectedUser.id}
           userName={selectedUser.fullName}
-          userEmail={selectedUser.email}
           onSuccess={() => {
             fetchUsers();
+            setIsFingerprintDialogOpen(false);
             if (selectedUser) {
               handleOpenFingerprintManage(selectedUser);
             }
