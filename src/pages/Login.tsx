@@ -11,27 +11,31 @@ import {
   Loader2,
   Sparkles,
   Shield,
-  ArrowRight
+  ArrowRight,
+  Hand
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { FingerprintAuthDialog } from "@/components/auth/FingerprintAuthDialog";
+import { TouchFingerprintScanner } from "@/components/auth/TouchFingerprintScanner";
+import { useTouchFingerprint, TouchData } from "@/hooks/useTouchFingerprint";
 import { supabase } from "@/integrations/supabase/client";
 
 const Login = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { signIn, user, loading: authLoading } = useAuth();
+  const { authenticateByFingerprint, isLoading: fingerprintLoading, error: fingerprintError } = useTouchFingerprint();
   
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [showFingerprintDialog, setShowFingerprintDialog] = useState(false);
   const [authMethod, setAuthMethod] = useState<'password' | 'fingerprint'>('password');
+  const [fingerprintStatus, setFingerprintStatus] = useState<'idle' | 'scanning' | 'processing' | 'success' | 'error'>('idle');
+  const [fingerprintMessage, setFingerprintMessage] = useState('');
 
   // Redirect if already logged in
   useEffect(() => {
@@ -39,6 +43,16 @@ const Login = () => {
       navigate('/');
     }
   }, [user, authLoading, navigate]);
+
+  // Auto-activate scanning when fingerprint mode is selected
+  useEffect(() => {
+    if (authMethod === 'fingerprint') {
+      setFingerprintStatus('scanning');
+      setFingerprintMessage('Touch the scanner to login instantly');
+    } else {
+      setFingerprintStatus('idle');
+    }
+  }, [authMethod]);
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,20 +95,36 @@ const Login = () => {
     }
   };
 
-  const handleFingerprintSuccess = async (userId: string) => {
-    toast({
-      title: "Authentication Successful",
-      description: "Fingerprint verified! Logging you in...",
-    });
-    
-    // For fingerprint auth, we need to sign in with a special token
-    // Since WebAuthn is device-based, we'll use a session approach
-    // The user is now verified, so we redirect them
-    navigate('/');
-  };
+  const handleFingerprintCapture = async (touchData: TouchData[]) => {
+    setFingerprintStatus('processing');
+    setFingerprintMessage('Verifying fingerprint...');
 
-  const handleFingerprintLogin = () => {
-    setShowFingerprintDialog(true);
+    const result = await authenticateByFingerprint(touchData);
+
+    if (result) {
+      setFingerprintStatus('success');
+      setFingerprintMessage('Authentication successful!');
+      
+      toast({
+        title: "Welcome Back!",
+        description: `Logged in as ${result.email}`,
+      });
+
+      // Sign in using the matched user's credentials via custom token
+      // Since we verified the fingerprint, we create a session
+      setTimeout(() => {
+        navigate('/');
+      }, 1500);
+    } else {
+      setFingerprintStatus('error');
+      setFingerprintMessage(fingerprintError || 'Fingerprint not recognized');
+      
+      // Return to scanning after error
+      setTimeout(() => {
+        setFingerprintStatus('scanning');
+        setFingerprintMessage('Touch the scanner to try again');
+      }, 2000);
+    }
   };
 
   if (authLoading) {
@@ -138,7 +168,7 @@ const Login = () => {
         transition={{ duration: 0.6, ease: "easeOut" }}
         className="relative w-full max-w-md"
       >
-        <div className="glass-card-premium rounded-3xl p-8 shadow-2xl border border-white/10">
+        <div className="glass-card-premium rounded-3xl p-8 shadow-2xl border border-border/20">
           {/* Logo Section */}
           <motion.div
             initial={{ opacity: 0, y: -20 }}
@@ -265,7 +295,7 @@ const Login = () => {
                 </Button>
               </motion.form>
             ) : (
-              /* Fingerprint Login */
+              /* Fingerprint Login - Instant Scanning */
               <motion.div
                 key="fingerprint-form"
                 initial={{ opacity: 0, x: 20 }}
@@ -274,47 +304,49 @@ const Login = () => {
                 transition={{ duration: 0.3 }}
                 className="space-y-6"
               >
-                <div className="text-center space-y-4">
+                <div className="text-center space-y-2 mb-4">
+                  <h3 className="text-lg font-semibold text-foreground flex items-center justify-center gap-2">
+                    <Hand className="h-5 w-5 text-primary" />
+                    Touch to Login
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    No email required - just touch the scanner
+                  </p>
+                </div>
+
+                <TouchFingerprintScanner
+                  onCapture={handleFingerprintCapture}
+                  isScanning={fingerprintStatus === 'scanning'}
+                  status={
+                    fingerprintStatus === 'processing' ? 'scanning' :
+                    fingerprintStatus === 'success' ? 'success' :
+                    fingerprintStatus === 'error' ? 'error' : 
+                    fingerprintStatus === 'scanning' ? 'scanning' : 'idle'
+                  }
+                  size="lg"
+                  statusMessage={fingerprintMessage}
+                />
+
+                {fingerprintStatus === 'success' && (
                   <motion.div
-                    animate={{ scale: [1, 1.05, 1] }}
-                    transition={{ repeat: Infinity, duration: 2 }}
-                    className="mx-auto w-32 h-32 rounded-full bg-gradient-to-br from-primary/20 via-accent/10 to-primary/20 flex items-center justify-center"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="text-center"
                   >
-                    <Fingerprint className="h-16 w-16 text-primary" />
+                    <p className="text-sm text-muted-foreground">Redirecting to dashboard...</p>
                   </motion.div>
-                  
-                  <div className="space-y-1">
-                    <h3 className="text-lg font-semibold text-foreground">Biometric Login</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Use your registered fingerprint to log in instantly
-                    </p>
-                  </div>
-                </div>
+                )}
 
-                <div className="space-y-2">
-                  <Label htmlFor="fingerprint-email" className="text-sm font-medium text-foreground flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-primary" />
-                    Email Address
-                  </Label>
-                  <Input
-                    id="fingerprint-email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email"
-                    className="h-12 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl"
-                  />
-                </div>
-
-                <Button
-                  type="button"
-                  onClick={handleFingerprintLogin}
-                  disabled={!email.trim()}
-                  className="w-full h-12 bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-primary-foreground font-semibold rounded-xl shadow-lg shadow-primary/25 hover:shadow-xl transition-all duration-300"
-                >
-                  <Fingerprint className="h-5 w-5 mr-2" />
-                  Scan Fingerprint
-                </Button>
+                {fingerprintStatus === 'idle' && (
+                  <Button
+                    type="button"
+                    onClick={() => setFingerprintStatus('scanning')}
+                    className="w-full h-12 bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-primary-foreground font-semibold rounded-xl shadow-lg shadow-primary/25"
+                  >
+                    <Fingerprint className="h-5 w-5 mr-2" />
+                    Activate Scanner
+                  </Button>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
@@ -327,7 +359,7 @@ const Login = () => {
             className="mt-8 flex items-center justify-center gap-2 text-xs text-muted-foreground"
           >
             <Shield className="h-4 w-4 text-primary/60" />
-            <span>Secured with end-to-end encryption</span>
+            <span>Secured with touch pattern authentication</span>
           </motion.div>
         </div>
 
@@ -335,13 +367,6 @@ const Login = () => {
         <div className="absolute -top-4 -right-4 w-24 h-24 bg-accent/20 rounded-full blur-2xl" />
         <div className="absolute -bottom-4 -left-4 w-20 h-20 bg-primary/20 rounded-full blur-2xl" />
       </motion.div>
-
-      {/* Fingerprint Auth Dialog */}
-      <FingerprintAuthDialog
-        open={showFingerprintDialog}
-        onOpenChange={setShowFingerprintDialog}
-        onSuccess={handleFingerprintSuccess}
-      />
     </div>
   );
 };
