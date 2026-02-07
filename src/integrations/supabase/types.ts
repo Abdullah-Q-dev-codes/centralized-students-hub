@@ -129,22 +129,22 @@ export type Database = {
           attendance: number
           email: string
           full_name: string
-          "phone number": number | null
-          "roll number": string
+          phone_number: number | null
+          user_id: string
         }
         Insert: {
           attendance?: number
           email: string
           full_name: string
-          "phone number"?: number | null
-          "roll number": string
+          phone_number?: number | null
+          user_id: string
         }
         Update: {
           attendance?: number
           email?: string
           full_name?: string
-          "phone number"?: number | null
-          "roll number"?: string
+          phone_number?: number | null
+          user_id?: string
         }
         Relationships: []
       }
