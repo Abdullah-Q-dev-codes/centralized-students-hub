@@ -8,10 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { TouchFingerprintScanner } from './TouchFingerprintScanner';
 import { useTouchFingerprint, TouchData } from '@/hooks/useTouchFingerprint';
-import { cn } from '@/lib/utils';
 
 interface TouchFingerprintLoginDialogProps {
   open: boolean;
@@ -26,12 +24,7 @@ export const TouchFingerprintLoginDialog = ({
 }: TouchFingerprintLoginDialogProps) => {
   const [status, setStatus] = useState<'idle' | 'scanning' | 'processing' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState<string>('');
-  const { authenticateByFingerprint, isLoading, error } = useTouchFingerprint();
-
-  const handleStartScan = () => {
-    setStatus('scanning');
-    setErrorMessage('');
-  };
+  const { authenticateByFingerprint, error } = useTouchFingerprint();
 
   const handleCapture = async (touchData: TouchData[]) => {
     setStatus('processing');
@@ -48,7 +41,7 @@ export const TouchFingerprintLoginDialog = ({
     } else {
       setStatus('error');
       setErrorMessage(error || 'Fingerprint not recognized');
-      setTimeout(() => setStatus('idle'), 3000);
+      setTimeout(() => setStatus('scanning'), 2000);
     }
   };
 
@@ -60,16 +53,16 @@ export const TouchFingerprintLoginDialog = ({
     onOpenChange(newOpen);
   };
 
-  const getScannerStatus = (): 'idle' | 'scanning' | 'success' | 'error' => {
-    if (status === 'processing') return 'scanning';
-    if (status === 'success') return 'success';
-    if (status === 'error') return 'error';
-    if (status === 'scanning') return 'scanning';
-    return 'idle';
+  // Auto-start scanning when dialog opens
+  const dialogOpenChange = (newOpen: boolean) => {
+    if (newOpen) {
+      setStatus('scanning');
+    }
+    handleClose(newOpen);
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
+    <Dialog open={open} onOpenChange={dialogOpenChange}>
       <DialogContent className="sm:max-w-md glass-card-premium border-border/50 overflow-hidden">
         {/* Background Decoration */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -91,69 +84,46 @@ export const TouchFingerprintLoginDialog = ({
 
         <div className="relative z-10 py-6">
           <AnimatePresence mode="wait">
-            {status === 'idle' ? (
-              <motion.div
-                key="idle"
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                className="flex flex-col items-center gap-6"
-              >
-                <TouchFingerprintScanner
-                  onCapture={handleCapture}
-                  isScanning={false}
-                  status="idle"
-                  size="lg"
-                />
-                
-                <Button
-                  onClick={handleStartScan}
-                  className="w-full h-12 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-primary-foreground font-semibold shadow-lg shadow-primary/25"
-                >
-                  <Fingerprint className="h-5 w-5 mr-2" />
-                  Start Scanning
-                </Button>
-              </motion.div>
-            ) : status === 'scanning' ? (
+            {(status === 'idle' || status === 'scanning') && (
               <motion.div
                 key="scanning"
-                initial={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
+                exit={{ opacity: 0, scale: 0.95 }}
                 className="flex flex-col items-center gap-6"
               >
                 <TouchFingerprintScanner
                   onCapture={handleCapture}
-                  isScanning={true}
-                  status="scanning"
+                  isScanning={status === 'scanning'}
+                  status={status === 'scanning' ? 'scanning' : 'idle'}
                   size="lg"
-                  statusMessage="Touch and drag on the scanner"
                 />
-                
-                <p className="text-sm text-muted-foreground text-center">
-                  Place your finger on the scanner and move it slowly
-                </p>
               </motion.div>
-            ) : status === 'processing' ? (
+            )}
+
+            {status === 'processing' && (
               <motion.div
                 key="processing"
-                initial={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
+                exit={{ opacity: 0, scale: 0.95 }}
                 className="flex flex-col items-center gap-6 py-8"
               >
                 <motion.div
                   animate={{ rotate: 360 }}
                   transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
+                  className="p-4 rounded-full bg-primary/10"
                 >
                   <Loader2 className="h-16 w-16 text-primary" />
                 </motion.div>
                 <p className="text-foreground font-medium">Verifying fingerprint...</p>
               </motion.div>
-            ) : status === 'success' ? (
+            )}
+
+            {status === 'success' && (
               <motion.div
                 key="success"
-                initial={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 className="flex flex-col items-center gap-6 py-8"
               >
@@ -161,7 +131,7 @@ export const TouchFingerprintLoginDialog = ({
                   initial={{ scale: 0 }}
                   animate={{ scale: [0, 1.2, 1] }}
                   transition={{ duration: 0.5 }}
-                  className="p-4 rounded-full bg-emerald-500/20"
+                  className="p-6 rounded-full bg-emerald-500/20"
                 >
                   <CheckCircle2 className="h-16 w-16 text-emerald-500" />
                 </motion.div>
@@ -170,17 +140,19 @@ export const TouchFingerprintLoginDialog = ({
                   <p className="text-muted-foreground">Authentication successful</p>
                 </div>
               </motion.div>
-            ) : (
+            )}
+
+            {status === 'error' && (
               <motion.div
                 key="error"
-                initial={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="flex flex-col items-center gap-6"
+                className="flex flex-col items-center gap-6 py-8"
               >
                 <motion.div
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
-                  className="p-4 rounded-full bg-destructive/20"
+                  className="p-6 rounded-full bg-destructive/20"
                 >
                   <XCircle className="h-16 w-16 text-destructive" />
                 </motion.div>
@@ -188,14 +160,6 @@ export const TouchFingerprintLoginDialog = ({
                   <p className="text-lg font-bold text-foreground">Not Recognized</p>
                   <p className="text-sm text-muted-foreground">{errorMessage}</p>
                 </div>
-                <Button
-                  onClick={handleStartScan}
-                  variant="outline"
-                  className="border-destructive/50 text-destructive hover:bg-destructive/10"
-                >
-                  <Fingerprint className="h-5 w-5 mr-2" />
-                  Try Again
-                </Button>
               </motion.div>
             )}
           </AnimatePresence>

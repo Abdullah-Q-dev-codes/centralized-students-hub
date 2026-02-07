@@ -12,7 +12,7 @@ import {
   Sparkles,
   Shield,
   ArrowRight,
-  Hand
+  Zap
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { TouchFingerprintScanner } from "@/components/auth/TouchFingerprintScanner";
 import { useTouchFingerprint, TouchData } from "@/hooks/useTouchFingerprint";
-import { supabase } from "@/integrations/supabase/client";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -48,7 +47,7 @@ const Login = () => {
   useEffect(() => {
     if (authMethod === 'fingerprint') {
       setFingerprintStatus('scanning');
-      setFingerprintMessage('Touch the scanner to login instantly');
+      setFingerprintMessage('');
     } else {
       setFingerprintStatus('idle');
     }
@@ -302,15 +301,18 @@ const Login = () => {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
                 transition={{ duration: 0.3 }}
-                className="space-y-6"
+                className="py-4"
               >
-                <div className="text-center space-y-2 mb-4">
-                  <h3 className="text-lg font-semibold text-foreground flex items-center justify-center gap-2">
-                    <Hand className="h-5 w-5 text-primary" />
+                <div className="text-center space-y-1 mb-6">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium mb-2">
+                    <Zap className="h-3 w-3" />
+                    Instant Access
+                  </div>
+                  <h3 className="text-lg font-semibold text-foreground">
                     Touch to Login
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    No email required - just touch the scanner
+                    No password needed - your fingerprint is your key
                   </p>
                 </div>
 
@@ -331,21 +333,13 @@ const Login = () => {
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="text-center"
+                    className="text-center mt-4"
                   >
-                    <p className="text-sm text-muted-foreground">Redirecting to dashboard...</p>
+                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/10 text-emerald-500 text-sm font-medium">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Redirecting to dashboard...
+                    </div>
                   </motion.div>
-                )}
-
-                {fingerprintStatus === 'idle' && (
-                  <Button
-                    type="button"
-                    onClick={() => setFingerprintStatus('scanning')}
-                    className="w-full h-12 bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-primary-foreground font-semibold rounded-xl shadow-lg shadow-primary/25"
-                  >
-                    <Fingerprint className="h-5 w-5 mr-2" />
-                    Activate Scanner
-                  </Button>
                 )}
               </motion.div>
             )}
