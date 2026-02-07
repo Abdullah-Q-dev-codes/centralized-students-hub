@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Fingerprint, CheckCircle2, AlertCircle, Hand } from 'lucide-react';
+import { Fingerprint, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TouchData } from '@/hooks/useTouchFingerprint';
 
@@ -19,107 +19,79 @@ export const TouchFingerprintScanner = ({
   statusMessage,
   size = 'md',
 }: TouchFingerprintScannerProps) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const [touchData, setTouchData] = useState<TouchData[]>([]);
-  const [isDrawing, setIsDrawing] = useState(false);
+  const [isPressed, setIsPressed] = useState(false);
   const [progress, setProgress] = useState(0);
-  const animationRef = useRef<number>();
+  const [scanLines, setScanLines] = useState<number[]>([]);
 
   const sizeConfig = {
-    sm: { canvas: 150, icon: 'h-12 w-12', container: 'w-40 h-40' },
-    md: { canvas: 200, icon: 'h-16 w-16', container: 'w-52 h-52' },
-    lg: { canvas: 250, icon: 'h-20 w-20', container: 'w-64 h-64' },
+    sm: { container: 'w-36 h-36', icon: 'h-16 w-16', ring: 'w-40 h-40' },
+    md: { container: 'w-48 h-48', icon: 'h-20 w-20', ring: 'w-52 h-52' },
+    lg: { container: 'w-56 h-56', icon: 'h-24 w-24', ring: 'w-60 h-60' },
   };
 
   const config = sizeConfig[size];
 
-  // Initialize canvas
+  // Animated scan lines
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    // Set canvas size
-    canvas.width = config.canvas;
-    canvas.height = config.canvas;
-
-    // Draw fingerprint background pattern
-    drawFingerprintPattern(ctx, config.canvas);
-  }, [config.canvas]);
-
-  // Draw fingerprint-like pattern
-  const drawFingerprintPattern = (ctx: CanvasRenderingContext2D, size: number) => {
-    ctx.clearRect(0, 0, size, size);
-    
-    // Background
-    ctx.fillStyle = 'hsl(var(--secondary) / 0.3)';
-    ctx.beginPath();
-    ctx.arc(size / 2, size / 2, size / 2 - 2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Fingerprint lines
-    ctx.strokeStyle = 'hsl(var(--primary) / 0.15)';
-    ctx.lineWidth = 1.5;
-
-    const centerX = size / 2;
-    const centerY = size / 2;
-
-    for (let i = 0; i < 12; i++) {
-      const radius = 15 + i * 8;
-      if (radius > size / 2 - 10) break;
-
-      ctx.beginPath();
-      const startAngle = Math.PI * 0.2 + (i % 3) * 0.1;
-      const endAngle = Math.PI * 1.8 - (i % 3) * 0.1;
-      ctx.arc(centerX, centerY + (i % 2) * 5, radius, startAngle, endAngle);
-      ctx.stroke();
+    if (status === 'scanning' && isPressed) {
+      const interval = setInterval(() => {
+        setScanLines(prev => {
+          const newLines = [...prev, Math.random() * 100];
+          return newLines.slice(-5);
+        });
+      }, 150);
+      return () => clearInterval(interval);
     }
-  };
+    setScanLines([]);
+  }, [status, isPressed]);
 
   // Handle touch/mouse events
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
     if (!isScanning || status !== 'scanning') return;
     
     e.preventDefault();
-    setIsDrawing(true);
+    setIsPressed(true);
     
     const point = getPointerPosition(e);
     setTouchData([point]);
-    drawPoint(point);
+    setProgress(0);
   }, [isScanning, status]);
 
   const handlePointerMove = useCallback((e: React.PointerEvent) => {
-    if (!isDrawing || !isScanning || status !== 'scanning') return;
+    if (!isPressed || !isScanning || status !== 'scanning') return;
     
     e.preventDefault();
     const point = getPointerPosition(e);
     
     setTouchData(prev => {
       const newData = [...prev, point];
-      setProgress(Math.min((newData.length / 50) * 100, 100));
+      const newProgress = Math.min((newData.length / 40) * 100, 100);
+      setProgress(newProgress);
       return newData;
     });
-    
-    drawPoint(point);
-  }, [isDrawing, isScanning, status]);
+  }, [isPressed, isScanning, status]);
 
   const handlePointerUp = useCallback(() => {
-    if (!isDrawing) return;
+    if (!isPressed) return;
     
-    setIsDrawing(false);
+    setIsPressed(false);
     
-    if (touchData.length >= 10) {
+    if (touchData.length >= 10 && progress >= 50) {
       onCapture(touchData);
+    } else if (touchData.length > 0) {
+      // Reset for another attempt
+      setTouchData([]);
+      setProgress(0);
     }
-  }, [isDrawing, touchData, onCapture]);
+  }, [isPressed, touchData, progress, onCapture]);
 
   const getPointerPosition = (e: React.PointerEvent): TouchData => {
-    const canvas = canvasRef.current;
-    if (!canvas) return { x: 0, y: 0, pressure: 0.5, timestamp: Date.now() };
+    const container = containerRef.current;
+    if (!container) return { x: 0, y: 0, pressure: 0.5, timestamp: Date.now() };
 
-    const rect = canvas.getBoundingClientRect();
+    const rect = container.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width;
     const y = (e.clientY - rect.top) / rect.height;
     const pressure = e.pressure || 0.5;
@@ -127,211 +99,257 @@ export const TouchFingerprintScanner = ({
     return { x, y, pressure, timestamp: Date.now() };
   };
 
-  const drawPoint = (point: TouchData) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const x = point.x * canvas.width;
-    const y = point.y * canvas.height;
-    const radius = 3 + (point.pressure || 0.5) * 4;
-
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = 'hsl(var(--primary) / 0.8)';
-    ctx.fill();
-
-    // Glow effect
-    ctx.beginPath();
-    ctx.arc(x, y, radius + 3, 0, Math.PI * 2);
-    ctx.fillStyle = 'hsl(var(--primary) / 0.2)';
-    ctx.fill();
-  };
-
-  // Reset canvas when status changes
+  // Reset when status changes
   useEffect(() => {
     if (status === 'scanning') {
       setTouchData([]);
       setProgress(0);
-      const canvas = canvasRef.current;
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
-        if (ctx) drawFingerprintPattern(ctx, config.canvas);
-      }
     }
-  }, [status, config.canvas]);
-
-  // Pulse animation for idle state
-  useEffect(() => {
-    if (status === 'idle' || status === 'scanning') {
-      const animate = () => {
-        animationRef.current = requestAnimationFrame(animate);
-      };
-      animate();
-    }
-
-    return () => {
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-      }
-    };
   }, [status]);
-
-  const getStatusIcon = () => {
-    switch (status) {
-      case 'success':
-        return <CheckCircle2 className={cn(config.icon, 'text-emerald-500')} />;
-      case 'error':
-        return <AlertCircle className={cn(config.icon, 'text-destructive')} />;
-      case 'scanning':
-        return <Hand className={cn(config.icon, 'text-primary animate-pulse')} />;
-      default:
-        return <Fingerprint className={cn(config.icon, 'text-primary')} />;
-    }
-  };
 
   const getStatusText = () => {
     if (statusMessage) return statusMessage;
     switch (status) {
       case 'success':
-        return 'Fingerprint captured successfully!';
+        return 'Authentication successful!';
       case 'error':
-        return 'Failed to capture. Try again.';
+        return 'Not recognized. Try again.';
       case 'scanning':
-        return 'Touch and hold to scan...';
+        return isPressed ? 'Keep holding...' : 'Touch & hold the fingerprint';
       default:
         return 'Ready to scan';
     }
   };
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      {/* Scanner Container */}
-      <motion.div
-        initial={{ scale: 0.9, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        className={cn(
-          'relative rounded-full flex items-center justify-center overflow-hidden',
-          'bg-gradient-to-br from-primary/20 via-accent/10 to-primary/20',
-          config.container
-        )}
-      >
-        {/* Ripple Effects */}
-        <AnimatePresence>
-          {status === 'scanning' && isDrawing && (
-            <>
-              {[...Array(3)].map((_, i) => (
-                <motion.div
-                  key={i}
-                  className="absolute inset-0 rounded-full border-2 border-primary/40"
-                  initial={{ scale: 0.8, opacity: 0.8 }}
-                  animate={{ scale: 1.5, opacity: 0 }}
-                  transition={{
-                    repeat: Infinity,
-                    duration: 1.5,
-                    delay: i * 0.4,
-                  }}
-                />
-              ))}
-            </>
-          )}
-        </AnimatePresence>
-
-        {/* Progress Ring */}
-        {status === 'scanning' && (
-          <svg
-            className="absolute inset-0 w-full h-full -rotate-90"
-            viewBox="0 0 100 100"
-          >
-            <circle
-              cx="50"
-              cy="50"
-              r="46"
-              fill="none"
-              stroke="hsl(var(--primary) / 0.2)"
-              strokeWidth="4"
-            />
-            <motion.circle
-              cx="50"
-              cy="50"
-              r="46"
-              fill="none"
-              stroke="hsl(var(--primary))"
-              strokeWidth="4"
-              strokeLinecap="round"
-              strokeDasharray={`${progress * 2.89} 289`}
-              initial={{ strokeDasharray: '0 289' }}
-              animate={{ strokeDasharray: `${progress * 2.89} 289` }}
-              transition={{ duration: 0.1 }}
-            />
-          </svg>
-        )}
-
-        {/* Canvas */}
-        <canvas
-          ref={canvasRef}
+    <div className="flex flex-col items-center gap-6">
+      {/* Main Scanner Container */}
+      <div className="relative flex items-center justify-center">
+        {/* Outer Glow Ring */}
+        <motion.div
           className={cn(
-            'absolute rounded-full cursor-pointer touch-none',
-            status !== 'scanning' && 'opacity-0'
+            "absolute rounded-full",
+            config.ring,
+            status === 'scanning' && isPressed ? 'bg-primary/20' : 'bg-transparent'
           )}
-          style={{ width: config.canvas, height: config.canvas }}
+          animate={status === 'scanning' ? {
+            scale: [1, 1.05, 1],
+            opacity: [0.5, 0.8, 0.5],
+          } : {}}
+          transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
+        />
+
+        {/* Rotating Border Ring */}
+        <motion.div
+          className={cn(
+            "absolute rounded-full border-2 border-dashed",
+            config.ring,
+            status === 'success' ? 'border-emerald-500' :
+            status === 'error' ? 'border-destructive' :
+            'border-primary/40'
+          )}
+          animate={{ rotate: 360 }}
+          transition={{ repeat: Infinity, duration: 8, ease: 'linear' }}
+        />
+
+        {/* Scanner Circle with Fingerprint */}
+        <motion.div
+          ref={containerRef}
+          className={cn(
+            "relative rounded-full cursor-pointer overflow-hidden touch-none",
+            "flex items-center justify-center",
+            config.container,
+            status === 'success' ? 'bg-gradient-to-br from-emerald-500/20 to-emerald-600/30' :
+            status === 'error' ? 'bg-gradient-to-br from-destructive/20 to-destructive/30' :
+            isPressed ? 'bg-gradient-to-br from-primary/30 to-accent/40' :
+            'bg-gradient-to-br from-primary/10 via-accent/5 to-primary/15'
+          )}
+          whileHover={status === 'scanning' ? { scale: 1.02 } : {}}
+          whileTap={status === 'scanning' ? { scale: 0.98 } : {}}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
-        />
+        >
+          {/* Fingerprint Pattern Lines Background */}
+          <div className="absolute inset-0 overflow-hidden opacity-30">
+            <svg viewBox="0 0 100 100" className="w-full h-full">
+              {/* Fingerprint-like curved lines */}
+              {[...Array(8)].map((_, i) => (
+                <motion.ellipse
+                  key={i}
+                  cx="50"
+                  cy={55 + i * 2}
+                  rx={35 - i * 3}
+                  ry={25 - i * 2.5}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  className="text-primary"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ delay: i * 0.1, duration: 0.5 }}
+                />
+              ))}
+              {/* Top curves */}
+              {[...Array(6)].map((_, i) => (
+                <motion.path
+                  key={`top-${i}`}
+                  d={`M ${25 + i * 2} ${40 - i * 3} Q 50 ${20 - i * 2} ${75 - i * 2} ${40 - i * 3}`}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  className="text-primary"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ delay: 0.5 + i * 0.1, duration: 0.5 }}
+                />
+              ))}
+            </svg>
+          </div>
 
-        {/* Status Icon Overlay */}
-        {status !== 'scanning' && (
-          <motion.div
-            key={status}
-            initial={{ scale: 0.5, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.5, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 400 }}
-          >
-            {getStatusIcon()}
-          </motion.div>
-        )}
+          {/* Scan Line Effect */}
+          <AnimatePresence>
+            {status === 'scanning' && isPressed && (
+              <>
+                {scanLines.map((pos, i) => (
+                  <motion.div
+                    key={i}
+                    className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent"
+                    initial={{ top: '0%', opacity: 0 }}
+                    animate={{ top: `${pos}%`, opacity: [0, 1, 0] }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.8 }}
+                  />
+                ))}
+              </>
+            )}
+          </AnimatePresence>
 
-        {/* Touch Area Indicator */}
-        {status === 'scanning' && !isDrawing && (
+          {/* Progress Ring */}
+          {status === 'scanning' && (
+            <svg className="absolute inset-0 w-full h-full -rotate-90">
+              <circle
+                cx="50%"
+                cy="50%"
+                r="48%"
+                fill="none"
+                stroke="hsl(var(--primary) / 0.2)"
+                strokeWidth="3"
+              />
+              <motion.circle
+                cx="50%"
+                cy="50%"
+                r="48%"
+                fill="none"
+                stroke="hsl(var(--primary))"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeDasharray={`${progress * 3.01} 301`}
+                initial={{ strokeDasharray: '0 301' }}
+                animate={{ strokeDasharray: `${progress * 3.01} 301` }}
+                transition={{ duration: 0.1 }}
+              />
+            </svg>
+          )}
+
+          {/* Center Icon */}
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="absolute inset-0 flex items-center justify-center"
+            className="relative z-10"
+            animate={
+              status === 'scanning' && !isPressed ? {
+                scale: [1, 1.1, 1],
+              } : {}
+            }
+            transition={{ repeat: Infinity, duration: 2 }}
           >
-            <motion.div
-              animate={{ scale: [1, 1.1, 1] }}
-              transition={{ repeat: Infinity, duration: 1.5 }}
-            >
-              {getStatusIcon()}
-            </motion.div>
+            {status === 'success' ? (
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 400 }}
+              >
+                <CheckCircle2 className={cn(config.icon, 'text-emerald-500')} />
+              </motion.div>
+            ) : status === 'error' ? (
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 400 }}
+              >
+                <AlertCircle className={cn(config.icon, 'text-destructive')} />
+              </motion.div>
+            ) : status === 'scanning' && isPressed ? (
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ repeat: Infinity, duration: 2, ease: 'linear' }}
+              >
+                <Loader2 className={cn(config.icon, 'text-primary')} />
+              </motion.div>
+            ) : (
+              <Fingerprint 
+                className={cn(
+                  config.icon, 
+                  'text-primary transition-all duration-300',
+                  status === 'scanning' && 'drop-shadow-[0_0_15px_hsl(var(--primary))]'
+                )} 
+              />
+            )}
           </motion.div>
-        )}
-      </motion.div>
+
+          {/* Pulse Ripples on Press */}
+          <AnimatePresence>
+            {isPressed && status === 'scanning' && (
+              <>
+                {[...Array(3)].map((_, i) => (
+                  <motion.div
+                    key={i}
+                    className="absolute inset-0 rounded-full border-2 border-primary/40"
+                    initial={{ scale: 0.5, opacity: 0.8 }}
+                    animate={{ scale: 1.3, opacity: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{
+                      repeat: Infinity,
+                      duration: 1.5,
+                      delay: i * 0.4,
+                    }}
+                  />
+                ))}
+              </>
+            )}
+          </AnimatePresence>
+        </motion.div>
+
+        {/* Corner Decorations */}
+        <div className="absolute -top-1 -left-1 w-4 h-4 border-l-2 border-t-2 border-primary/60 rounded-tl-lg" />
+        <div className="absolute -top-1 -right-1 w-4 h-4 border-r-2 border-t-2 border-primary/60 rounded-tr-lg" />
+        <div className="absolute -bottom-1 -left-1 w-4 h-4 border-l-2 border-b-2 border-primary/60 rounded-bl-lg" />
+        <div className="absolute -bottom-1 -right-1 w-4 h-4 border-r-2 border-b-2 border-primary/60 rounded-br-lg" />
+      </div>
 
       {/* Status Text */}
       <motion.div
-        key={status}
+        key={status + (isPressed ? '-pressed' : '')}
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         className="text-center space-y-1"
       >
         <p className={cn(
-          'font-medium',
+          'font-semibold text-lg',
           status === 'success' && 'text-emerald-500',
           status === 'error' && 'text-destructive',
-          (status === 'idle' || status === 'scanning') && 'text-muted-foreground'
+          (status === 'idle' || status === 'scanning') && 'text-foreground'
         )}>
           {getStatusText()}
         </p>
         {status === 'scanning' && (
-          <p className="text-xs text-muted-foreground">
-            {progress.toFixed(0)}% captured
-          </p>
+          <motion.p 
+            className="text-xs text-muted-foreground"
+            animate={{ opacity: [0.5, 1, 0.5] }}
+            transition={{ repeat: Infinity, duration: 2 }}
+          >
+            {isPressed ? `${Math.round(progress)}% captured` : 'Move finger slowly when pressed'}
+          </motion.p>
         )}
       </motion.div>
     </div>

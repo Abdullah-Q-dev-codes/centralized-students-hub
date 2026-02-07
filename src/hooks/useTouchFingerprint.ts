@@ -198,11 +198,11 @@ export const useTouchFingerprint = () => {
         return null;
       }
 
-      // Get user profile
+      // Get user profile using the new column name user_id
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('*')
-        .eq('roll number', bestMatch.credential.user_id)
+        .eq('user_id', bestMatch.credential.user_id)
         .maybeSingle();
 
       if (profileError || !profile) {

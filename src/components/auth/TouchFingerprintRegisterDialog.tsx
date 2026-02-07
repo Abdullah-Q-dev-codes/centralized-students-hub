@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Fingerprint, Shield, CheckCircle2, XCircle, Loader2, Hand, Info } from 'lucide-react';
+import { Fingerprint, Shield, CheckCircle2, XCircle, Loader2, Info } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { TouchFingerprintScanner } from './TouchFingerprintScanner';
 import { useTouchFingerprint, TouchData } from '@/hooks/useTouchFingerprint';
+import { cn } from '@/lib/utils';
 
 interface TouchFingerprintRegisterDialogProps {
   open: boolean;
@@ -54,13 +55,11 @@ export const TouchFingerprintRegisterDialog = ({
     } else if (step === 'scan2') {
       setStep('scan3');
     } else if (step === 'scan3') {
-      // Combine all scans into one fingerprint pattern
       setStep('processing');
       
-      // Use the combined data from all scans
       const combinedData = newScans.flat();
       
-      const success = await registerFingerprint(userId, combinedData, `${userName}'s Touch Fingerprint`);
+      const success = await registerFingerprint(userId, combinedData, `${userName}'s Fingerprint`);
       
       if (success) {
         setStep('success');
@@ -108,7 +107,7 @@ export const TouchFingerprintRegisterDialog = ({
             Register Fingerprint
           </DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Add touch fingerprint for {userName}
+            Add touch fingerprint for <span className="text-foreground font-medium">{userName}</span>
           </DialogDescription>
         </DialogHeader>
 
@@ -118,19 +117,25 @@ export const TouchFingerprintRegisterDialog = ({
             {[1, 2, 3].map((num) => (
               <div key={num} className="flex items-center">
                 <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${
+                  className={cn(
+                    "w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-300",
                     getScanNumber() >= num
-                      ? 'bg-primary text-primary-foreground'
+                      ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/30'
                       : 'bg-secondary text-muted-foreground'
-                  }`}
+                  )}
                 >
-                  {scans.length >= num ? '✓' : num}
+                  {scans.length >= num ? (
+                    <CheckCircle2 className="h-5 w-5" />
+                  ) : (
+                    num
+                  )}
                 </div>
                 {num < 3 && (
                   <div
-                    className={`w-8 h-0.5 transition-colors ${
+                    className={cn(
+                      "w-10 h-1 rounded transition-colors",
                       scans.length >= num ? 'bg-primary' : 'bg-secondary'
-                    }`}
+                    )}
                   />
                 )}
               </div>
@@ -148,42 +153,47 @@ export const TouchFingerprintRegisterDialog = ({
                 exit={{ opacity: 0, y: -20 }}
                 className="space-y-6"
               >
-                {/* Fingerprint Illustration */}
+                {/* Fingerprint Icon */}
                 <div className="flex justify-center">
                   <motion.div
                     animate={{ scale: [1, 1.05, 1] }}
                     transition={{ repeat: Infinity, duration: 2 }}
-                    className="w-32 h-32 rounded-full bg-gradient-to-br from-primary/20 via-accent/10 to-primary/20 flex items-center justify-center"
+                    className="relative w-32 h-32 rounded-full bg-gradient-to-br from-primary/20 via-accent/10 to-primary/20 flex items-center justify-center"
                   >
                     <Fingerprint className="h-16 w-16 text-primary" />
+                    <motion.div
+                      className="absolute inset-0 rounded-full border-2 border-dashed border-primary/30"
+                      animate={{ rotate: 360 }}
+                      transition={{ repeat: Infinity, duration: 10, ease: 'linear' }}
+                    />
                   </motion.div>
                 </div>
 
                 {/* Instructions */}
                 <div className="space-y-3 px-4">
-                  <div className="flex items-start gap-3 p-3 rounded-lg bg-secondary/50">
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-secondary/50 border border-border/50">
                     <Info className="h-5 w-5 text-primary mt-0.5" />
                     <div className="text-sm">
                       <p className="font-medium text-foreground">How it works</p>
                       <p className="text-muted-foreground">
-                        You'll touch the scanner 3 times to create a unique fingerprint pattern.
+                        Touch the fingerprint scanner 3 times to create your unique pattern.
                       </p>
                     </div>
                   </div>
 
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary">1</div>
-                      <span>Touch and hold the scanner area</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary">2</div>
-                      <span>Move your finger slowly in a pattern</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary">3</div>
-                      <span>Repeat 3 times to confirm</span>
-                    </div>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    {[
+                      { num: 1, text: 'Touch & Hold' },
+                      { num: 2, text: 'Move Finger' },
+                      { num: 3, text: 'Repeat 3x' },
+                    ].map((item) => (
+                      <div key={item.num} className="p-3 rounded-lg bg-secondary/30">
+                        <div className="w-8 h-8 mx-auto mb-2 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary">
+                          {item.num}
+                        </div>
+                        <p className="text-xs text-muted-foreground">{item.text}</p>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
@@ -191,7 +201,7 @@ export const TouchFingerprintRegisterDialog = ({
                   onClick={handleStartRegistration}
                   className="w-full h-12 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-primary-foreground font-semibold shadow-lg shadow-primary/25"
                 >
-                  <Hand className="h-5 w-5 mr-2" />
+                  <Fingerprint className="h-5 w-5 mr-2" />
                   Start Registration
                 </Button>
               </motion.div>
@@ -200,25 +210,25 @@ export const TouchFingerprintRegisterDialog = ({
             {(step === 'scan1' || step === 'scan2' || step === 'scan3') && (
               <motion.div
                 key={step}
-                initial={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
+                exit={{ opacity: 0, scale: 0.95 }}
                 className="flex flex-col items-center gap-4"
               >
-                <p className="text-lg font-medium text-foreground">
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium">
+                  <Fingerprint className="h-4 w-4" />
                   Scan {getScanNumber()} of 3
-                </p>
+                </div>
 
                 <TouchFingerprintScanner
                   onCapture={handleCapture}
                   isScanning={true}
                   status="scanning"
                   size="lg"
-                  statusMessage="Touch and drag to capture"
                 />
 
                 <p className="text-sm text-muted-foreground text-center max-w-xs">
-                  Draw a unique pattern with your finger. The pattern will be used to identify you.
+                  Touch and hold the fingerprint, then move your finger slowly
                 </p>
               </motion.div>
             )}
@@ -226,24 +236,28 @@ export const TouchFingerprintRegisterDialog = ({
             {step === 'processing' && (
               <motion.div
                 key="processing"
-                initial={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 className="flex flex-col items-center gap-6 py-8"
               >
                 <motion.div
+                  className="relative w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center"
                   animate={{ rotate: 360 }}
-                  transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
+                  transition={{ repeat: Infinity, duration: 2, ease: 'linear' }}
                 >
-                  <Loader2 className="h-16 w-16 text-primary" />
+                  <Loader2 className="h-12 w-12 text-primary" />
                 </motion.div>
-                <p className="text-foreground font-medium">Creating fingerprint...</p>
+                <div className="text-center">
+                  <p className="text-lg font-semibold text-foreground">Creating Fingerprint</p>
+                  <p className="text-sm text-muted-foreground">Please wait...</p>
+                </div>
               </motion.div>
             )}
 
             {step === 'success' && (
               <motion.div
                 key="success"
-                initial={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 className="flex flex-col items-center gap-6 py-8"
               >
@@ -251,7 +265,7 @@ export const TouchFingerprintRegisterDialog = ({
                   initial={{ scale: 0 }}
                   animate={{ scale: [0, 1.2, 1] }}
                   transition={{ duration: 0.5 }}
-                  className="p-4 rounded-full bg-emerald-500/20"
+                  className="p-6 rounded-full bg-emerald-500/20"
                 >
                   <CheckCircle2 className="h-16 w-16 text-emerald-500" />
                 </motion.div>
@@ -265,14 +279,14 @@ export const TouchFingerprintRegisterDialog = ({
             {step === 'error' && (
               <motion.div
                 key="error"
-                initial={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 className="flex flex-col items-center gap-6 py-8"
               >
                 <motion.div
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
-                  className="p-4 rounded-full bg-destructive/20"
+                  className="p-6 rounded-full bg-destructive/20"
                 >
                   <XCircle className="h-16 w-16 text-destructive" />
                 </motion.div>
