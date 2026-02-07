@@ -50,21 +50,35 @@ const calculatePathLength = (points: { x: number; y: number }[]): number => {
 };
 
 // Compare two fingerprint signatures and return similarity score (0-100)
+// Uses a more tolerant comparison for touch patterns which have natural variance
 const compareFingerprintSignatures = (sig1: string, sig2: string): number => {
   try {
     const features1 = JSON.parse(atob(sig1));
     const features2 = JSON.parse(atob(sig2));
 
-    // Calculate similarity based on feature differences
+    // More tolerant thresholds for each feature
+    // Touch patterns naturally vary, so we use percentage-based tolerance
+    const tolerances = {
+      pointCount: 0.5, // Allow 50% variance in point count
+      avgX: 0.3,       // Allow 30% position variance
+      avgY: 0.3,       // Allow 30% position variance  
+      avgPressure: 0.4, // Allow 40% pressure variance (very variable)
+      xVariance: 0.5,  // Allow 50% variance in spread
+      yVariance: 0.5,  // Allow 50% variance in spread
+      pathLength: 0.5, // Allow 50% path length variance
+      duration: 0.6,   // Allow 60% timing variance (most variable)
+    };
+
+    // Weight features by reliability (position is most reliable)
     const weights = {
+      avgX: 0.25,
+      avgY: 0.25,
+      avgPressure: 0.15,
       pointCount: 0.1,
-      avgX: 0.15,
-      avgY: 0.15,
-      avgPressure: 0.2,
-      xVariance: 0.1,
-      yVariance: 0.1,
-      pathLength: 0.1,
-      duration: 0.1,
+      xVariance: 0.08,
+      yVariance: 0.08,
+      pathLength: 0.05,
+      duration: 0.04,
     };
 
     let totalSimilarity = 0;
@@ -73,14 +87,29 @@ const compareFingerprintSignatures = (sig1: string, sig2: string): number => {
     for (const [key, weight] of Object.entries(weights)) {
       const val1 = features1[key] || 0;
       const val2 = features2[key] || 0;
-      const maxVal = Math.max(Math.abs(val1), Math.abs(val2), 1);
-      const similarity = 1 - Math.abs(val1 - val2) / maxVal;
+      const tolerance = tolerances[key as keyof typeof tolerances] || 0.5;
+      
+      // Calculate difference relative to the average of both values
+      const avgVal = (Math.abs(val1) + Math.abs(val2)) / 2 || 1;
+      const diff = Math.abs(val1 - val2) / avgVal;
+      
+      // Apply tolerance - if within tolerance, score highly
+      // Beyond tolerance, score drops smoothly
+      const similarity = Math.max(0, 1 - (diff / (tolerance * 2)));
+      
       totalSimilarity += similarity * weight;
       totalWeight += weight;
     }
 
-    return Math.round((totalSimilarity / totalWeight) * 100);
-  } catch {
+    // Scale to 0-100 and boost score slightly (touch patterns need leniency)
+    const rawScore = (totalSimilarity / totalWeight) * 100;
+    // Apply a curve that boosts mid-range scores
+    const boostedScore = Math.min(100, rawScore * 1.2);
+    
+    console.log('Fingerprint comparison score:', Math.round(boostedScore), 'raw:', Math.round(rawScore));
+    return Math.round(boostedScore);
+  } catch (err) {
+    console.error('Fingerprint comparison error:', err);
     return 0;
   }
 };
@@ -192,9 +221,10 @@ export const useTouchFingerprint = () => {
         }
       }
 
-      // Require at least 70% similarity for authentication
-      if (!bestMatch || bestMatch.score < 70) {
-        setError('Fingerprint not recognized. Please try again.');
+      // Require at least 45% similarity for authentication (touch patterns have high variance)
+      console.log('Best fingerprint match score:', bestMatch?.score);
+      if (!bestMatch || bestMatch.score < 45) {
+        setError(`Fingerprint not recognized (score: ${bestMatch?.score || 0}%). Please try again.`);
         return null;
       }
 
