@@ -50,64 +50,24 @@ const calculatePathLength = (points: { x: number; y: number }[]): number => {
 };
 
 // Compare two fingerprint signatures and return similarity score (0-100)
-// Uses a more tolerant comparison for touch patterns which have natural variance
+// Simplified: focus ONLY on position (avgX, avgY) which is the most stable feature
+// Touch pressure, timing, path length are too variable between attempts
 const compareFingerprintSignatures = (sig1: string, sig2: string): number => {
   try {
-    const features1 = JSON.parse(atob(sig1));
-    const features2 = JSON.parse(atob(sig2));
+    const f1 = JSON.parse(atob(sig1));
+    const f2 = JSON.parse(atob(sig2));
 
-    // More tolerant thresholds for each feature
-    // Touch patterns naturally vary, so we use percentage-based tolerance
-    const tolerances = {
-      pointCount: 0.5, // Allow 50% variance in point count
-      avgX: 0.3,       // Allow 30% position variance
-      avgY: 0.3,       // Allow 30% position variance  
-      avgPressure: 0.4, // Allow 40% pressure variance (very variable)
-      xVariance: 0.5,  // Allow 50% variance in spread
-      yVariance: 0.5,  // Allow 50% variance in spread
-      pathLength: 0.5, // Allow 50% path length variance
-      duration: 0.6,   // Allow 60% timing variance (most variable)
-    };
-
-    // Weight features by reliability (position is most reliable)
-    const weights = {
-      avgX: 0.25,
-      avgY: 0.25,
-      avgPressure: 0.15,
-      pointCount: 0.1,
-      xVariance: 0.08,
-      yVariance: 0.08,
-      pathLength: 0.05,
-      duration: 0.04,
-    };
-
-    let totalSimilarity = 0;
-    let totalWeight = 0;
-
-    for (const [key, weight] of Object.entries(weights)) {
-      const val1 = features1[key] || 0;
-      const val2 = features2[key] || 0;
-      const tolerance = tolerances[key as keyof typeof tolerances] || 0.5;
-      
-      // Calculate difference relative to the average of both values
-      const avgVal = (Math.abs(val1) + Math.abs(val2)) / 2 || 1;
-      const diff = Math.abs(val1 - val2) / avgVal;
-      
-      // Apply tolerance - if within tolerance, score highly
-      // Beyond tolerance, score drops smoothly
-      const similarity = Math.max(0, 1 - (diff / (tolerance * 2)));
-      
-      totalSimilarity += similarity * weight;
-      totalWeight += weight;
-    }
-
-    // Scale to 0-100 and boost score slightly (touch patterns need leniency)
-    const rawScore = (totalSimilarity / totalWeight) * 100;
-    // Apply a curve that boosts mid-range scores
-    const boostedScore = Math.min(100, rawScore * 1.2);
+    // Only compare the two most reliable features: average X and Y position
+    // These represent WHERE on the scanner the user touched, which is consistent
+    const xDiff = Math.abs((f1.avgX || 0.5) - (f2.avgX || 0.5));
+    const yDiff = Math.abs((f1.avgY || 0.5) - (f2.avgY || 0.5));
     
-    console.log('Fingerprint comparison score:', Math.round(boostedScore), 'raw:', Math.round(rawScore));
-    return Math.round(boostedScore);
+    // Position values are 0-1 (normalized), so max diff is 1.0
+    // Most users touch roughly the same area, so even 0.3 diff is large
+    const positionScore = Math.max(0, 1 - (xDiff + yDiff)) * 100;
+    
+    console.log('Fingerprint match - xDiff:', xDiff.toFixed(3), 'yDiff:', yDiff.toFixed(3), 'score:', Math.round(positionScore));
+    return Math.round(positionScore);
   } catch (err) {
     console.error('Fingerprint comparison error:', err);
     return 0;
@@ -221,10 +181,10 @@ export const useTouchFingerprint = () => {
         }
       }
 
-      // Require at least 45% similarity for authentication (touch patterns have high variance)
+      // Require at least 30% similarity (touch patterns on screen have high natural variance)
       console.log('Best fingerprint match score:', bestMatch?.score);
-      if (!bestMatch || bestMatch.score < 45) {
-        setError(`Fingerprint not recognized (score: ${bestMatch?.score || 0}%). Please try again.`);
+      if (!bestMatch || bestMatch.score < 30) {
+        setError('Fingerprint not recognized. Please try again.');
         return null;
       }
 

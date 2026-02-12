@@ -847,33 +847,61 @@ const Marks = () => {
                                   </span>
                                 </TableCell>
                                 <TableCell className="text-center">
-                                  <Button
-                                    size="sm"
-                                    onClick={() => saveMarks(student.id)}
-                                    disabled={savingStudent === student.id}
-                                    className={`gap-1.5 transition-all duration-300 ${
-                                      savedInternalMarks[student.id] 
-                                        ? 'bg-green-600 hover:bg-green-700 text-white' 
-                                        : ''
-                                    }`}
-                                  >
-                                    {savingStudent === student.id ? (
-                                      <>
-                                        <div className="h-3 w-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                        Saving...
-                                      </>
-                                    ) : savedInternalMarks[student.id] ? (
-                                      <>
-                                        <CheckCircle className="h-3.5 w-3.5" />
-                                        Saved
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Save className="h-3 w-3" />
-                                        Save
-                                      </>
-                                    )}
-                                  </Button>
+                                  <motion.div whileTap={{ scale: 0.95 }}>
+                                    <Button
+                                      size="sm"
+                                      onClick={() => saveMarks(student.id)}
+                                      disabled={savingStudent === student.id}
+                                      className={`gap-1.5 min-w-[90px] transition-all duration-500 ${
+                                        savedInternalMarks[student.id] 
+                                          ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg shadow-emerald-500/25 border-emerald-400/50' 
+                                          : 'bg-primary hover:bg-primary/90'
+                                      }`}
+                                    >
+                                      <AnimatePresence mode="wait">
+                                        {savingStudent === student.id ? (
+                                          <motion.div
+                                            key="saving"
+                                            initial={{ opacity: 0, scale: 0.5 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            exit={{ opacity: 0, scale: 0.5 }}
+                                            className="flex items-center gap-1.5"
+                                          >
+                                            <div className="h-3.5 w-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                            <span className="text-xs">Saving</span>
+                                          </motion.div>
+                                        ) : savedInternalMarks[student.id] ? (
+                                          <motion.div
+                                            key="saved"
+                                            initial={{ opacity: 0, scale: 0.5 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            exit={{ opacity: 0, scale: 0.5 }}
+                                            className="flex items-center gap-1.5"
+                                          >
+                                            <motion.div
+                                              initial={{ scale: 0, rotate: -180 }}
+                                              animate={{ scale: 1, rotate: 0 }}
+                                              transition={{ type: 'spring', stiffness: 300, damping: 15 }}
+                                            >
+                                              <CheckCircle className="h-4 w-4" />
+                                            </motion.div>
+                                            <span className="text-xs font-semibold">Saved</span>
+                                          </motion.div>
+                                        ) : (
+                                          <motion.div
+                                            key="save"
+                                            initial={{ opacity: 0, scale: 0.5 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            exit={{ opacity: 0, scale: 0.5 }}
+                                            className="flex items-center gap-1.5"
+                                          >
+                                            <Save className="h-3.5 w-3.5" />
+                                            <span className="text-xs">Save</span>
+                                          </motion.div>
+                                        )}
+                                      </AnimatePresence>
+                                    </Button>
+                                  </motion.div>
                                 </TableCell>
                               </TableRow>
                             );
