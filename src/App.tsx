@@ -5,7 +5,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { AppLayout } from "@/components/layout/AppLayout";
 import Index from "./pages/Index";
-import AddStudent from "./pages/AddStudent";
+import AcademicCalendar from "./pages/AcademicCalendar";
 import EditStudent from "./pages/EditStudent";
 import Attendance from "./pages/Attendance";
 import Marks from "./pages/Marks";
@@ -36,11 +36,11 @@ const App = () => {
               }
             />
             <Route
-              path="/add-student"
+              path="/academic-calendar"
               element={
                 <ProtectedRoute>
                   <AppLayout>
-                    <AddStudent />
+                    <AcademicCalendar />
                   </AppLayout>
                 </ProtectedRoute>
               }
