@@ -15,6 +15,7 @@ import Timetable from "./pages/Timetable";
 import Batches from "./pages/Batches";
 import Login from "./pages/Login";
 import AuthManagement from "./pages/AuthManagement";
+import AddStudent from "./pages/AddStudent";
 
 const queryClient = new QueryClient();
 
@@ -111,6 +112,16 @@ const App = () => {
                 <ProtectedRoute requireAdmin>
                   <AppLayout>
                     <AuthManagement />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/add-student"
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <AddStudent />
                   </AppLayout>
                 </ProtectedRoute>
               }
