@@ -6,9 +6,9 @@ import {
   Users,
   GraduationCap,
   Calendar,
+  Calendar as CalendarIcon2,
   Clock,
   Layers,
-  UserPlus,
   Menu,
   X,
   ChevronLeft,
@@ -34,7 +34,7 @@ const navItems = [
   { label: "Timetable", icon: Clock, path: "/timetable" },
   { label: "Attendance", icon: Calendar, path: "/attendance" },
   { label: "Students", icon: Users, path: "/student-management" },
-  { label: "Add Student", icon: UserPlus, path: "/add-student" },
+  { label: "Calendar", icon: CalendarIcon2, path: "/academic-calendar" },
 ];
 
 export const AppLayout = ({ children }: AppLayoutProps) => {
