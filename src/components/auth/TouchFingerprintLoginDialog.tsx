@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Fingerprint, Shield, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { Fingerprint, Shield, CheckCircle2, XCircle, Loader2, Mail } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -8,6 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { TouchFingerprintScanner } from './TouchFingerprintScanner';
 import { useTouchFingerprint, TouchData } from '@/hooks/useTouchFingerprint';
 
@@ -24,12 +26,20 @@ export const TouchFingerprintLoginDialog = ({
 }: TouchFingerprintLoginDialogProps) => {
   const [status, setStatus] = useState<'idle' | 'scanning' | 'processing' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [email, setEmail] = useState('');
   const { authenticateByFingerprint, error } = useTouchFingerprint();
 
   const handleCapture = async (touchData: TouchData[]) => {
+    if (!email) {
+      setStatus('error');
+      setErrorMessage('Please enter your email first');
+      setTimeout(() => setStatus('scanning'), 2000);
+      return;
+    }
+
     setStatus('processing');
     
-    const result = await authenticateByFingerprint(touchData);
+    const result = await authenticateByFingerprint(touchData, email);
     
     if (result) {
       setStatus('success');
@@ -78,11 +88,28 @@ export const TouchFingerprintLoginDialog = ({
             Fingerprint Login
           </DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Touch the scanner to authenticate instantly
+            Enter your email, then scan to authenticate
           </DialogDescription>
         </DialogHeader>
 
-        <div className="relative z-10 py-6">
+        <div className="relative z-10 py-4">
+          {/* Email input always visible */}
+          <div className="space-y-2 mb-4">
+            <Label htmlFor="dialog-fp-email" className="text-sm font-medium text-foreground flex items-center gap-2">
+              <Mail className="h-4 w-4 text-primary" />
+              Your Email
+            </Label>
+            <Input
+              id="dialog-fp-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter your registered email"
+              className="h-12 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl"
+              autoComplete="email"
+            />
+          </div>
+
           <AnimatePresence mode="wait">
             {(status === 'idle' || status === 'scanning') && (
               <motion.div

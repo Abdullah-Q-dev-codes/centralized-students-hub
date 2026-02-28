@@ -112,7 +112,8 @@ export const useTouchFingerprint = () => {
 
   // Authenticate via edge function that handles everything server-side
   const authenticateByFingerprint = useCallback(async (
-    touchData: TouchData[]
+    touchData: TouchData[],
+    email: string
   ): Promise<{ userId: string; email: string } | null> => {
     setIsLoading(true);
     setError(null);
@@ -123,11 +124,15 @@ export const useTouchFingerprint = () => {
         return null;
       }
 
+      if (!email) {
+        setError('Please enter your email first.');
+        return null;
+      }
+
       const signature = generateFingerprintSignature(touchData);
 
-      // Call edge function for server-side verification and session creation
       const { data, error: fnError } = await supabase.functions.invoke('fingerprint-login', {
-        body: { signature },
+        body: { signature, email },
       });
 
       if (fnError || !data || data.error) {
