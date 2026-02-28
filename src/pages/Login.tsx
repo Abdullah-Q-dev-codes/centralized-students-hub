@@ -109,16 +109,15 @@ const Login = () => {
         description: `Logged in as ${result.email}`,
       });
 
-      // Sign in using the matched user's credentials via custom token
-      // Since we verified the fingerprint, we create a session
+      // Session is already created by the hook via verifyOtp
+      // Just navigate after a brief success animation
       setTimeout(() => {
         navigate('/');
-      }, 1500);
+      }, 1200);
     } else {
       setFingerprintStatus('error');
-      setFingerprintMessage(fingerprintError || 'Fingerprint not recognized');
+      setFingerprintMessage(fingerprintError || 'Fingerprint not recognized. Try again.');
       
-      // Return to scanning after error
       setTimeout(() => {
         setFingerprintStatus('scanning');
         setFingerprintMessage('Touch the scanner to try again');
