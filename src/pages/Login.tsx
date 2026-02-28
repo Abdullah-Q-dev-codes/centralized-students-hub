@@ -95,10 +95,17 @@ const Login = () => {
   };
 
   const handleFingerprintCapture = async (touchData: TouchData[]) => {
+    if (!email) {
+      setFingerprintStatus('error');
+      setFingerprintMessage('Please enter your email above first');
+      setTimeout(() => setFingerprintStatus('scanning'), 2000);
+      return;
+    }
+
     setFingerprintStatus('processing');
     setFingerprintMessage('Verifying fingerprint...');
 
-    const result = await authenticateByFingerprint(touchData);
+    const result = await authenticateByFingerprint(touchData, email);
 
     if (result) {
       setFingerprintStatus('success');
@@ -109,8 +116,6 @@ const Login = () => {
         description: `Logged in as ${result.email}`,
       });
 
-      // Session is already created by the hook via verifyOtp
-      // Just navigate after a brief success animation
       setTimeout(() => {
         navigate('/');
       }, 1200);
@@ -302,17 +307,34 @@ const Login = () => {
                 transition={{ duration: 0.3 }}
                 className="py-4"
               >
-                <div className="text-center space-y-1 mb-6">
+                <div className="text-center space-y-1 mb-4">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium mb-2">
                     <Zap className="h-3 w-3" />
-                    Instant Access
+                    Fingerprint Access
                   </div>
                   <h3 className="text-lg font-semibold text-foreground">
-                    Touch to Login
+                    Verify Your Identity
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    No password needed - your fingerprint is your key
+                    Enter your email, then scan your fingerprint
                   </p>
+                </div>
+
+                {/* Email input for fingerprint mode */}
+                <div className="space-y-2 mb-6">
+                  <Label htmlFor="fp-email" className="text-sm font-medium text-foreground flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-primary" />
+                    Your Email
+                  </Label>
+                  <Input
+                    id="fp-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter your registered email"
+                    className="h-12 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl"
+                    autoComplete="email"
+                  />
                 </div>
 
                 <TouchFingerprintScanner

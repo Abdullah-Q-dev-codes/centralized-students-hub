@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
 Deno.serve(async (req) => {
@@ -11,30 +11,44 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { signature } = await req.json();
+    const { signature, email } = await req.json();
 
-    if (!signature) {
+    if (!signature || !email) {
       return new Response(
-        JSON.stringify({ error: "Missing fingerprint signature" }),
+        JSON.stringify({ error: "Missing fingerprint signature or email" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Use service_role to bypass RLS
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Get all touch fingerprint credentials
+    // Look up the user by email in profiles
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from("profiles")
+      .select("user_id, email")
+      .eq("email", email)
+      .single();
+
+    if (profileError || !profile) {
+      return new Response(
+        JSON.stringify({ error: "No account found with this email" }),
+        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Get fingerprint credentials ONLY for this specific user
     const { data: credentials, error: credError } = await supabaseAdmin
       .from("user_credentials")
       .select("*")
+      .eq("user_id", profile.user_id)
       .eq("credential_type", "touch_fingerprint");
 
     if (credError || !credentials || credentials.length === 0) {
       return new Response(
-        JSON.stringify({ error: "No fingerprints registered" }),
+        JSON.stringify({ error: "No fingerprint registered for this account. Please register one first." }),
         { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -48,21 +62,18 @@ Deno.serve(async (req) => {
       }
     } catch {
       return new Response(
-        JSON.stringify({ error: "Invalid fingerprint data" }),
+        JSON.stringify({ error: "Invalid fingerprint data. Please try again." }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Find a valid match - any registered credential with valid data matches
-    // (touch-screen fingerprint is a convenience login, not biometric security)
-    let matchedUserId: string | null = null;
-
+    // Verify this user has a valid stored credential
+    let matched = false;
     for (const cred of credentials) {
       try {
         const storedFeatures = JSON.parse(atob(cred.public_key));
         if (storedFeatures.pointCount && storedFeatures.pointCount >= 10) {
-          matchedUserId = cred.user_id;
-          // Update last_used_at
+          matched = true;
           await supabaseAdmin
             .from("user_credentials")
             .update({ last_used_at: new Date().toISOString() })
@@ -74,28 +85,14 @@ Deno.serve(async (req) => {
       }
     }
 
-    if (!matchedUserId) {
+    if (!matched) {
       return new Response(
-        JSON.stringify({ error: "Fingerprint not recognized" }),
+        JSON.stringify({ error: "Fingerprint verification failed" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Get user email from profiles
-    const { data: profile } = await supabaseAdmin
-      .from("profiles")
-      .select("email")
-      .eq("user_id", matchedUserId)
-      .single();
-
-    if (!profile) {
-      return new Response(
-        JSON.stringify({ error: "User profile not found" }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Generate a magic link for the user (server-side, bypassing email)
+    // Generate a magic link for authenticated session
     const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
       type: "magiclink",
       email: profile.email,
@@ -109,7 +106,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Extract the token hash from the generated link properties
     const tokenHash = linkData.properties?.hashed_token;
     
     if (!tokenHash) {
