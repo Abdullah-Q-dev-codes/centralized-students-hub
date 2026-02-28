@@ -351,21 +351,23 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       >
         {/* Mobile Header */}
         <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between h-16 px-4 border-b border-border/50 bg-card/80 backdrop-blur-xl">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setIsMobileOpen(!isMobileOpen)}
-            className="h-10 w-10"
-          >
-            {isMobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </Button>
+          <motion.div whileTap={{ scale: 0.92 }}>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsMobileOpen(!isMobileOpen)}
+              className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/20 to-accent/10 border border-primary/30 shadow-lg shadow-primary/10 hover:shadow-xl hover:shadow-primary/20 hover:from-primary/30 hover:to-accent/20 transition-all duration-300"
+            >
+              {isMobileOpen ? <X className="h-6 w-6 text-primary" /> : <Menu className="h-6 w-6 text-primary" />}
+            </Button>
+          </motion.div>
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-md shadow-primary/20">
               <GraduationCap className="h-5 w-5 text-primary-foreground" />
             </div>
             <span className="font-bold text-lg gradient-text">EduTrack</span>
           </div>
-          <div className="w-10" />
+          <div className="w-12" />
         </header>
 
         {/* Page Content */}

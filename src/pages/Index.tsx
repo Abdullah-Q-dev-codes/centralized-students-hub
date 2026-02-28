@@ -103,7 +103,7 @@ const Index = () => {
   const statsCards = [
     { title: "Total Students", value: stats.totalStudents.toLocaleString(), icon: Users, gradient: "primary" as const },
     { title: "Active Batches", value: stats.totalBatches.toLocaleString(), icon: Layers, gradient: "accent" as const },
-    { title: "New This Month", value: stats.newEnrollments.toLocaleString(), icon: TrendingUp, gradient: "cool" as const },
+    { title: "Events This Month", value: stats.newEnrollments.toLocaleString(), icon: TrendingUp, gradient: "cool" as const },
     { title: "Today's Attendance", value: `${stats.attendanceRate}%`, icon: Activity, gradient: "warm" as const },
   ];
 

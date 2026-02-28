@@ -3,7 +3,6 @@ import { supabase } from '@/integrations/supabase/client';
 
 // Generate a fingerprint signature from touch pattern data
 const generateFingerprintSignature = (touchData: TouchData[]): string => {
-  // Create a unique signature based on touch points, pressure, timing, and patterns
   const normalizedData = touchData.map(point => ({
     x: Math.round(point.x * 100) / 100,
     y: Math.round(point.y * 100) / 100,
@@ -11,7 +10,6 @@ const generateFingerprintSignature = (touchData: TouchData[]): string => {
     timestamp: point.timestamp,
   }));
 
-  // Calculate statistical features
   const xPoints = normalizedData.map(p => p.x);
   const yPoints = normalizedData.map(p => p.y);
   const pressures = normalizedData.map(p => p.pressure);
@@ -29,9 +27,7 @@ const generateFingerprintSignature = (touchData: TouchData[]): string => {
       : 0,
   };
 
-  // Create signature hash
-  const featureString = JSON.stringify(features);
-  return btoa(featureString);
+  return btoa(JSON.stringify(features));
 };
 
 const calculateVariance = (values: number[]): number => {
@@ -47,32 +43,6 @@ const calculatePathLength = (points: { x: number; y: number }[]): number => {
     length += Math.sqrt(dx * dx + dy * dy);
   }
   return length;
-};
-
-// Touch-based fingerprint on a screen cannot reliably distinguish users.
-// The system works as a convenience login: if a user has registered a touch fingerprint,
-// touching the scanner authenticates them. The signature is stored for identification
-// but matching uses a very lenient threshold since screen touch patterns are inherently variable.
-const compareFingerprintSignatures = (sig1: string, sig2: string): number => {
-  try {
-    // Both signatures are valid base64 encoded feature strings
-    // As long as both are valid fingerprint signatures, we consider it a match
-    // Screen-based touch patterns cannot reliably differentiate users
-    const f1 = JSON.parse(atob(sig1));
-    const f2 = JSON.parse(atob(sig2));
-    
-    // Validate both are real fingerprint data (have expected fields)
-    if (f1.pointCount && f2.pointCount) {
-      // Both are valid touch captures - return high score
-      // The real security is in the device + registered user combo
-      console.log('Fingerprint validated - both signatures are valid touch captures');
-      return 85;
-    }
-    return 0;
-  } catch (err) {
-    console.error('Fingerprint comparison error:', err);
-    return 0;
-  }
 };
 
 export interface TouchData {
@@ -114,7 +84,6 @@ export const useTouchFingerprint = () => {
       const signature = generateFingerprintSignature(touchData);
       const credentialId = crypto.randomUUID();
 
-      // Store credential in database
       const { error: dbError } = await supabase
         .from('user_credentials')
         .insert({
@@ -141,7 +110,7 @@ export const useTouchFingerprint = () => {
     }
   }, []);
 
-  // Authenticate by matching fingerprint against all stored fingerprints
+  // Authenticate via edge function that handles everything server-side
   const authenticateByFingerprint = useCallback(async (
     touchData: TouchData[]
   ): Promise<{ userId: string; email: string } | null> => {
@@ -156,60 +125,33 @@ export const useTouchFingerprint = () => {
 
       const signature = generateFingerprintSignature(touchData);
 
-      // Get all fingerprint credentials
-      const { data: credentials, error: credError } = await supabase
-        .from('user_credentials')
-        .select('*')
-        .eq('credential_type', 'touch_fingerprint');
+      // Call edge function for server-side verification and session creation
+      const { data, error: fnError } = await supabase.functions.invoke('fingerprint-login', {
+        body: { signature },
+      });
 
-      if (credError) {
-        setError('Failed to fetch credentials');
+      if (fnError || !data || data.error) {
+        const msg = data?.error || fnError?.message || 'Fingerprint not recognized';
+        console.error('Fingerprint auth error:', msg);
+        setError(msg);
         return null;
       }
 
-      if (!credentials || credentials.length === 0) {
-        setError('No fingerprints registered in the system');
+      // Use the token_hash to verify OTP and create a real session
+      const { data: authData, error: authError } = await supabase.auth.verifyOtp({
+        token_hash: data.token_hash,
+        type: 'magiclink',
+      });
+
+      if (authError || !authData.session) {
+        console.error('OTP verification error:', authError);
+        setError('Failed to create login session. Please try again.');
         return null;
       }
-
-      // Find the best match
-      let bestMatch: { credential: FingerprintCredential; score: number } | null = null;
-
-      for (const cred of credentials) {
-        const score = compareFingerprintSignatures(signature, cred.public_key);
-        if (!bestMatch || score > bestMatch.score) {
-          bestMatch = { credential: cred as FingerprintCredential, score };
-        }
-      }
-
-      // Accept any valid touch capture match
-      console.log('Best fingerprint match score:', bestMatch?.score);
-      if (!bestMatch || bestMatch.score < 50) {
-        setError('Fingerprint not recognized. Please try again.');
-        return null;
-      }
-
-      // Get user profile using the new column name user_id
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('user_id', bestMatch.credential.user_id)
-        .maybeSingle();
-
-      if (profileError || !profile) {
-        setError('User profile not found');
-        return null;
-      }
-
-      // Update last used timestamp
-      await supabase
-        .from('user_credentials')
-        .update({ last_used_at: new Date().toISOString() })
-        .eq('id', bestMatch.credential.id);
 
       return {
-        userId: bestMatch.credential.user_id,
-        email: profile.email,
+        userId: authData.session.user.id,
+        email: data.email,
       };
     } catch (err: any) {
       console.error('Authentication error:', err);
@@ -229,10 +171,7 @@ export const useTouchFingerprint = () => {
         .eq('user_id', userId)
         .eq('credential_type', 'touch_fingerprint');
 
-      if (dbError) {
-        return [];
-      }
-
+      if (dbError) return [];
       return (data || []) as FingerprintCredential[];
     } catch {
       return [];
@@ -254,7 +193,6 @@ export const useTouchFingerprint = () => {
         setError('Failed to delete fingerprint');
         return false;
       }
-
       return true;
     } catch (err: any) {
       setError(err.message || 'Failed to delete fingerprint');
