@@ -11,11 +11,11 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { signature, email } = await req.json();
+    const { signature, email, device_token } = await req.json();
 
-    if (!signature || !email) {
+    if (!signature || !email || !device_token) {
       return new Response(
-        JSON.stringify({ error: "Missing fingerprint signature or email" }),
+        JSON.stringify({ error: "Missing fingerprint data, email, or device token" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -67,27 +67,22 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Verify this user has a valid stored credential
+    // Verify device_token matches a stored credential for this user
     let matched = false;
     for (const cred of credentials) {
-      try {
-        const storedFeatures = JSON.parse(atob(cred.public_key));
-        if (storedFeatures.pointCount && storedFeatures.pointCount >= 10) {
-          matched = true;
-          await supabaseAdmin
-            .from("user_credentials")
-            .update({ last_used_at: new Date().toISOString() })
-            .eq("id", cred.id);
-          break;
-        }
-      } catch {
-        continue;
+      if (cred.device_token && cred.device_token === device_token) {
+        matched = true;
+        await supabaseAdmin
+          .from("user_credentials")
+          .update({ last_used_at: new Date().toISOString() })
+          .eq("id", cred.id);
+        break;
       }
     }
 
     if (!matched) {
       return new Response(
-        JSON.stringify({ error: "Fingerprint verification failed" }),
+        JSON.stringify({ error: "Fingerprint not recognized. This device is not registered for this account." }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
