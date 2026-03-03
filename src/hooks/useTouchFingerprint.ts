@@ -1,7 +1,17 @@
 import { useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
-// Generate a fingerprint signature from touch pattern data
+const DEVICE_TOKEN_KEY = 'edutrack_device_token';
+
+const getOrCreateDeviceToken = (): string => {
+  let token = localStorage.getItem(DEVICE_TOKEN_KEY);
+  if (!token) {
+    token = crypto.randomUUID() + '-' + Date.now().toString(36);
+    localStorage.setItem(DEVICE_TOKEN_KEY, token);
+  }
+  return token;
+};
+
 const generateFingerprintSignature = (touchData: TouchData[]): string => {
   const normalizedData = touchData.map(point => ({
     x: Math.round(point.x * 100) / 100,
@@ -19,30 +29,12 @@ const generateFingerprintSignature = (touchData: TouchData[]): string => {
     avgX: xPoints.reduce((a, b) => a + b, 0) / xPoints.length,
     avgY: yPoints.reduce((a, b) => a + b, 0) / yPoints.length,
     avgPressure: pressures.reduce((a, b) => a + b, 0) / pressures.length,
-    xVariance: calculateVariance(xPoints),
-    yVariance: calculateVariance(yPoints),
-    pathLength: calculatePathLength(normalizedData),
     duration: normalizedData.length > 0 
       ? normalizedData[normalizedData.length - 1].timestamp - normalizedData[0].timestamp 
       : 0,
   };
 
   return btoa(JSON.stringify(features));
-};
-
-const calculateVariance = (values: number[]): number => {
-  const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  return values.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / values.length;
-};
-
-const calculatePathLength = (points: { x: number; y: number }[]): number => {
-  let length = 0;
-  for (let i = 1; i < points.length; i++) {
-    const dx = points[i].x - points[i - 1].x;
-    const dy = points[i].y - points[i - 1].y;
-    length += Math.sqrt(dx * dx + dy * dy);
-  }
-  return length;
 };
 
 export interface TouchData {
@@ -66,7 +58,6 @@ export const useTouchFingerprint = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Register a new fingerprint for a user
   const registerFingerprint = useCallback(async (
     userId: string,
     touchData: TouchData[],
@@ -83,6 +74,7 @@ export const useTouchFingerprint = () => {
 
       const signature = generateFingerprintSignature(touchData);
       const credentialId = crypto.randomUUID();
+      const deviceToken = getOrCreateDeviceToken();
 
       const { error: dbError } = await supabase
         .from('user_credentials')
@@ -92,6 +84,7 @@ export const useTouchFingerprint = () => {
           public_key: signature,
           credential_type: 'touch_fingerprint',
           device_name: deviceName || 'Touch Screen Device',
+          device_token: deviceToken,
         });
 
       if (dbError) {
@@ -110,7 +103,6 @@ export const useTouchFingerprint = () => {
     }
   }, []);
 
-  // Authenticate via edge function that handles everything server-side
   const authenticateByFingerprint = useCallback(async (
     touchData: TouchData[],
     email: string
@@ -130,9 +122,15 @@ export const useTouchFingerprint = () => {
       }
 
       const signature = generateFingerprintSignature(touchData);
+      const deviceToken = localStorage.getItem(DEVICE_TOKEN_KEY);
+
+      if (!deviceToken) {
+        setError('No fingerprint registered on this device. Please register first.');
+        return null;
+      }
 
       const { data, error: fnError } = await supabase.functions.invoke('fingerprint-login', {
-        body: { signature, email },
+        body: { signature, email, device_token: deviceToken },
       });
 
       if (fnError || !data || data.error) {
@@ -142,7 +140,6 @@ export const useTouchFingerprint = () => {
         return null;
       }
 
-      // Use the token_hash to verify OTP and create a real session
       const { data: authData, error: authError } = await supabase.auth.verifyOtp({
         token_hash: data.token_hash,
         type: 'magiclink',
@@ -167,7 +164,6 @@ export const useTouchFingerprint = () => {
     }
   }, []);
 
-  // Get all fingerprints for a user
   const getUserFingerprints = useCallback(async (userId: string): Promise<FingerprintCredential[]> => {
     try {
       const { data, error: dbError } = await supabase
@@ -183,7 +179,6 @@ export const useTouchFingerprint = () => {
     }
   }, []);
 
-  // Delete a fingerprint
   const deleteFingerprint = useCallback(async (credentialId: string): Promise<boolean> => {
     setIsLoading(true);
     setError(null);

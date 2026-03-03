@@ -30,9 +30,10 @@ interface AppLayoutProps {
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/" },
   { label: "Batches", icon: Layers, path: "/batches" },
+  { label: "Attendance", icon: Calendar, path: "/attendance" },
+  { label: "Results", icon: GraduationCap, path: "/results" },
   { label: "Marks", icon: GraduationCap, path: "/marks" },
   { label: "Timetable", icon: Clock, path: "/timetable" },
-  { label: "Attendance", icon: Calendar, path: "/attendance" },
   { label: "Students", icon: Users, path: "/student-management" },
   { label: "Calendar", icon: CalendarIcon2, path: "/academic-calendar" },
 ];

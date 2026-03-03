@@ -192,6 +192,156 @@ export type Database = {
         }
         Relationships: []
       }
+      semester_results: {
+        Row: {
+          arrear_from_semester_id: string | null
+          created_at: string
+          external_marks: number | null
+          id: string
+          internal_marks: number | null
+          is_arrear: boolean
+          semester_id: string
+          status: string
+          student_id: string
+          subject_id: string
+          total_marks: number | null
+          updated_at: string
+        }
+        Insert: {
+          arrear_from_semester_id?: string | null
+          created_at?: string
+          external_marks?: number | null
+          id?: string
+          internal_marks?: number | null
+          is_arrear?: boolean
+          semester_id: string
+          status?: string
+          student_id: string
+          subject_id: string
+          total_marks?: number | null
+          updated_at?: string
+        }
+        Update: {
+          arrear_from_semester_id?: string | null
+          created_at?: string
+          external_marks?: number | null
+          id?: string
+          internal_marks?: number | null
+          is_arrear?: boolean
+          semester_id?: string
+          status?: string
+          student_id?: string
+          subject_id?: string
+          total_marks?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "semester_results_arrear_from_semester_id_fkey"
+            columns: ["arrear_from_semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "semester_results_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "semester_results_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "semester_results_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "semester_subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      semester_subjects: {
+        Row: {
+          created_at: string
+          external_marks_max: number
+          external_passing: number
+          id: string
+          internal_marks_max: number
+          internal_passing: number
+          semester_id: string
+          subject_code: string
+          subject_name: string
+          total_marks_max: number
+        }
+        Insert: {
+          created_at?: string
+          external_marks_max?: number
+          external_passing?: number
+          id?: string
+          internal_marks_max?: number
+          internal_passing?: number
+          semester_id: string
+          subject_code: string
+          subject_name: string
+          total_marks_max?: number
+        }
+        Update: {
+          created_at?: string
+          external_marks_max?: number
+          external_passing?: number
+          id?: string
+          internal_marks_max?: number
+          internal_passing?: number
+          semester_id?: string
+          subject_code?: string
+          subject_name?: string
+          total_marks_max?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "semester_subjects_semester_id_fkey"
+            columns: ["semester_id"]
+            isOneToOne: false
+            referencedRelation: "semesters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      semesters: {
+        Row: {
+          batch_id: string
+          created_at: string
+          id: string
+          semester_number: number
+        }
+        Insert: {
+          batch_id: string
+          created_at?: string
+          id?: string
+          semester_number: number
+        }
+        Update: {
+          batch_id?: string
+          created_at?: string
+          id?: string
+          semester_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "semesters_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "batches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       students: {
         Row: {
           batch_id: string | null
@@ -392,6 +542,7 @@ export type Database = {
           credential_id: string
           credential_type: string
           device_name: string | null
+          device_token: string | null
           id: string
           last_used_at: string | null
           public_key: string
@@ -402,6 +553,7 @@ export type Database = {
           credential_id: string
           credential_type?: string
           device_name?: string | null
+          device_token?: string | null
           id?: string
           last_used_at?: string | null
           public_key: string
@@ -412,6 +564,7 @@ export type Database = {
           credential_id?: string
           credential_type?: string
           device_name?: string | null
+          device_token?: string | null
           id?: string
           last_used_at?: string | null
           public_key?: string
