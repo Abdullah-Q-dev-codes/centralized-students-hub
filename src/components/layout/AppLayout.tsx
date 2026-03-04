@@ -2,6 +2,7 @@ import { ReactNode, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
+  BarChart3,
   LayoutDashboard,
   Users,
   GraduationCap,
@@ -31,7 +32,7 @@ const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/" },
   { label: "Batches", icon: Layers, path: "/batches" },
   { label: "Attendance", icon: Calendar, path: "/attendance" },
-  { label: "Results", icon: GraduationCap, path: "/results" },
+  { label: "Results", icon: BarChart3, path: "/results" },
   { label: "Marks", icon: GraduationCap, path: "/marks" },
   { label: "Timetable", icon: Clock, path: "/timetable" },
   { label: "Students", icon: Users, path: "/student-management" },
