@@ -105,31 +105,31 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.05 }}
                 >
-                  <NavLink
-                    to={item.path}
-                    onClick={() => setIsMobileOpen(false)}
-                    className={cn(
-                      "flex items-center gap-4 px-4 py-3.5 rounded-xl text-base font-medium transition-all duration-200 group relative overflow-hidden",
-                      isActive(item.path)
-                        ? "bg-primary/15 text-primary shadow-sm"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
-                      isCollapsed && "justify-center px-3"
-                    )}
-                  >
-                    {/* Active indicator */}
-                    {isActive(item.path) && (
-                      <motion.div 
-                        layoutId="activeIndicator"
-                        className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-primary rounded-r-full"
-                      />
-                    )}
-                    
-                    <item.icon
+                    <NavLink
+                      to={item.path}
+                      onClick={() => setIsMobileOpen(false)}
                       className={cn(
-                        "h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110",
-                        isActive(item.path) && "text-primary"
+                        "flex items-center gap-4 px-4 py-4 rounded-xl text-base font-medium transition-all duration-200 group relative overflow-hidden",
+                        isActive(item.path)
+                          ? "bg-primary/15 text-primary shadow-sm"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                        isCollapsed && "justify-center px-3"
                       )}
-                    />
+                    >
+                      {/* Active indicator */}
+                      {isActive(item.path) && (
+                        <motion.div 
+                          layoutId="activeIndicator"
+                          className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-10 bg-primary rounded-r-full"
+                        />
+                      )}
+                      
+                      <item.icon
+                        className={cn(
+                          "h-6 w-6 shrink-0 transition-transform duration-200 group-hover:scale-110",
+                          isActive(item.path) && "text-primary"
+                        )}
+                      />
                     <AnimatePresence>
                       {!isCollapsed && (
                         <motion.span
