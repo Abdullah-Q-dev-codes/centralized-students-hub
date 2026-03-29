@@ -358,9 +358,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
               variant="ghost"
               size="icon"
               onClick={() => setIsMobileOpen(!isMobileOpen)}
-              className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary/20 to-accent/10 border border-primary/30 shadow-lg shadow-primary/10 hover:shadow-xl hover:shadow-primary/20 hover:from-primary/30 hover:to-accent/20 transition-all duration-300"
+              className="h-14 w-14 rounded-2xl bg-gradient-to-br from-primary/25 via-primary/15 to-accent/15 border-2 border-primary/40 shadow-xl shadow-primary/15 hover:shadow-2xl hover:shadow-primary/25 hover:from-primary/35 hover:to-accent/25 transition-all duration-300"
             >
-              {isMobileOpen ? <X className="h-6 w-6 text-primary" /> : <Menu className="h-6 w-6 text-primary" />}
+              {isMobileOpen ? <X className="h-7 w-7 text-primary" /> : <Menu className="h-7 w-7 text-primary" />}
             </Button>
           </motion.div>
           <div className="flex items-center gap-2">
