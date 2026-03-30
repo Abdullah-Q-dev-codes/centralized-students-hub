@@ -52,6 +52,17 @@ const Login = () => {
       if (error) {
         toast({ title: "Login Failed", description: error.message || "Invalid credentials.", variant: "destructive" });
       } else {
+        // Log login activity
+        const { data: { user: loggedUser } } = await supabase.auth.getUser();
+        if (loggedUser) {
+          await supabase.from('activity_logs').insert({
+            user_id: loggedUser.id,
+            user_email: loggedUser.email || email,
+            action_type: 'login',
+            module: 'Auth',
+            details: 'Password login',
+          });
+        }
         toast({ title: "Welcome back!", description: "You have successfully logged in." });
         navigate('/');
       }
