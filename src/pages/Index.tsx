@@ -11,6 +11,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import { SearchBar } from "@/components/dashboard/SearchBar";
 import { StudentsGrid } from "@/components/dashboard/StudentsGrid";
+import { useAuth } from "@/hooks/useAuth";
 
 const Index = () => {
   const navigate = useNavigate();
