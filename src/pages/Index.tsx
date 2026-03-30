@@ -16,8 +16,10 @@ import { useAuth } from "@/hooks/useAuth";
 const Index = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [userName, setUserName] = useState("");
   const [stats, setStats] = useState({
     totalStudents: 0,
     newEnrollments: 0,
