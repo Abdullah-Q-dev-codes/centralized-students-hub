@@ -74,8 +74,35 @@ const AuthManagement = () => {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [userFingerprints, setUserFingerprints] = useState<FingerprintCredential[]>([]);
+  const [activeTab, setActiveTab] = useState("users");
+  const [activityLogs, setActivityLogs] = useState<any[]>([]);
+  const [isLoadingLogs, setIsLoadingLogs] = useState(false);
+  const [logSearchQuery, setLogSearchQuery] = useState("");
 
-  // Fetch users with roles
+  const fetchActivityLogs = async () => {
+    setIsLoadingLogs(true);
+    try {
+      const { data, error } = await supabase
+        .from('activity_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      setActivityLogs(data || []);
+    } catch (error) {
+      console.error('Error fetching activity logs:', error);
+    } finally {
+      setIsLoadingLogs(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'activity' && userRole === 'admin') {
+      fetchActivityLogs();
+    }
+  }, [activeTab, userRole]);
+
+
   const fetchUsers = async () => {
     setIsLoadingUsers(true);
     try {
