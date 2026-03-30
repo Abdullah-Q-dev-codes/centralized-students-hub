@@ -91,6 +91,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const signOut = async () => {
+    // Log logout activity before signing out
+    if (user) {
+      try {
+        await supabase.from('activity_logs').insert({
+          user_id: user.id,
+          user_email: user.email || '',
+          action_type: 'logout',
+          module: 'Auth',
+          details: 'User logged out',
+        });
+      } catch (e) {
+        console.error('Failed to log logout:', e);
+      }
+    }
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);

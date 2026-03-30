@@ -11,12 +11,15 @@ import { useToast } from "@/components/ui/use-toast";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import { SearchBar } from "@/components/dashboard/SearchBar";
 import { StudentsGrid } from "@/components/dashboard/StudentsGrid";
+import { useAuth } from "@/hooks/useAuth";
 
 const Index = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [userName, setUserName] = useState("");
   const [stats, setStats] = useState({
     totalStudents: 0,
     newEnrollments: 0,
@@ -28,6 +31,20 @@ const Index = () => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // Fetch user's display name
+  useEffect(() => {
+    const fetchName = async () => {
+      if (!user) return;
+      const { data } = await supabase
+        .from('profiles')
+        .select('full_name')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (data?.full_name) setUserName(data.full_name);
+    };
+    fetchName();
+  }, [user]);
 
   const { data: students, isLoading: isLoadingStudents } = useQuery({
     queryKey: ['students', searchQuery],
@@ -148,7 +165,8 @@ const Index = () => {
               </motion.div>
               <h1 className="text-4xl md:text-5xl font-bold">
                 <span className="text-foreground">{getGreeting()}</span>
-                <span className="gradient-text ml-2">!</span>
+                {userName && <span className="gradient-text ml-2">, {userName.split(' ')[0]}</span>}
+                <span className="gradient-text">!</span>
               </h1>
               <p className="text-muted-foreground text-lg flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-primary" />
