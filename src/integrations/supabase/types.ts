@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_logs: {
+        Row: {
+          action_type: string
+          created_at: string | null
+          details: string | null
+          id: string
+          module: string | null
+          user_email: string | null
+          user_id: string
+          user_name: string | null
+        }
+        Insert: {
+          action_type: string
+          created_at?: string | null
+          details?: string | null
+          id?: string
+          module?: string | null
+          user_email?: string | null
+          user_id: string
+          user_name?: string | null
+        }
+        Update: {
+          action_type?: string
+          created_at?: string | null
+          details?: string | null
+          id?: string
+          module?: string | null
+          user_email?: string | null
+          user_id?: string
+          user_name?: string | null
+        }
+        Relationships: []
+      }
       attendance: {
         Row: {
           created_at: string | null
@@ -167,6 +200,60 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      custom_marks: {
+        Row: {
+          column_name: string
+          created_at: string | null
+          id: string
+          marks: number
+          student_id: string
+          subject_id: string
+        }
+        Insert: {
+          column_name: string
+          created_at?: string | null
+          id?: string
+          marks?: number
+          student_id: string
+          subject_id: string
+        }
+        Update: {
+          column_name?: string
+          created_at?: string | null
+          id?: string
+          marks?: number
+          student_id?: string
+          subject_id?: string
+        }
+        Relationships: []
+      }
+      mark_subjects: {
+        Row: {
+          batch_id: string
+          columns: Json
+          created_at: string | null
+          id: string
+          subject_code: string
+          subject_name: string
+        }
+        Insert: {
+          batch_id: string
+          columns?: Json
+          created_at?: string | null
+          id?: string
+          subject_code?: string
+          subject_name: string
+        }
+        Update: {
+          batch_id?: string
+          columns?: Json
+          created_at?: string | null
+          id?: string
+          subject_code?: string
+          subject_name?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
