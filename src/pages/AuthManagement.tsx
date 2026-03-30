@@ -1,20 +1,32 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
-  Shield, 
-  Users, 
-  UserPlus, 
-  Edit, 
-  Trash2, 
-  Fingerprint, 
-  Loader2,
-  Search,
-  Mail,
-  RefreshCw,
-  Hand,
-  Plus,
-  Sparkles
+  Shield, Users, UserPlus, Edit, Trash2, Fingerprint, 
+  Loader2, Search, Mail, RefreshCw, Hand, Plus, Sparkles,
+  Activity, Clock, Eye, LogIn, LogOut, Settings
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { useTouchFingerprint, FingerprintCredential } from "@/hooks/useTouchFingerprint";
+import { supabase } from "@/integrations/supabase/client";
+import { TouchFingerprintRegisterDialog } from "@/components/auth/TouchFingerprintRegisterDialog";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
