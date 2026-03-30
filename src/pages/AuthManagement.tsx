@@ -515,6 +515,17 @@ const AuthManagement = () => {
           </div>
         </motion.div>
 
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-2 lg:w-auto lg:inline-grid bg-secondary/50 rounded-xl p-1">
+            <TabsTrigger value="users" className="gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Users className="h-4 w-4" /> User Management
+            </TabsTrigger>
+            <TabsTrigger value="activity" className="gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Activity className="h-4 w-4" /> Behavior Tracing
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="users" className="space-y-6">
         {/* Stats Cards */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
