@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { TouchFingerprintScanner } from "@/components/auth/TouchFingerprintScanner";
 import { useTouchFingerprint, TouchData } from "@/hooks/useTouchFingerprint";
+import { supabase } from "@/integrations/supabase/client";
 
 const Login = () => {
   const navigate = useNavigate();
