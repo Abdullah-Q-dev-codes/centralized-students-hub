@@ -708,6 +708,130 @@ const AuthManagement = () => {
             )}
           </AnimatePresence>
         </motion.div>
+          </TabsContent>
+
+          {/* Behavior Tracing Tab */}
+          <TabsContent value="activity" className="space-y-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-xl bg-accent/10">
+                  <Eye className="h-5 w-5 text-accent" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-foreground">Activity History</h2>
+                  <p className="text-sm text-muted-foreground">Track user actions across all modules</p>
+                </div>
+              </div>
+              <Button variant="outline" onClick={fetchActivityLogs} disabled={isLoadingLogs} className="border-border/50">
+                <RefreshCw className={`h-4 w-4 mr-2 ${isLoadingLogs ? 'animate-spin' : ''}`} />
+                Refresh
+              </Button>
+            </div>
+
+            <div className="relative mb-4">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                value={logSearchQuery}
+                onChange={(e) => setLogSearchQuery(e.target.value)}
+                placeholder="Search by user, action, or module..."
+                className="pl-10 h-12 bg-card/50 border-border/50 rounded-xl"
+              />
+            </div>
+
+            {isLoadingLogs ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : activityLogs.length === 0 ? (
+              <Card className="glass-card border-border/50">
+                <CardContent className="p-12 text-center">
+                  <Activity className="h-12 w-12 mx-auto text-muted-foreground/30 mb-4" />
+                  <p className="text-lg font-semibold text-foreground mb-1">No Activity Yet</p>
+                  <p className="text-sm text-muted-foreground">User actions will appear here as they use the system</p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-2">
+                {activityLogs
+                  .filter(log => 
+                    !logSearchQuery ||
+                    (log.user_name || '').toLowerCase().includes(logSearchQuery.toLowerCase()) ||
+                    (log.user_email || '').toLowerCase().includes(logSearchQuery.toLowerCase()) ||
+                    (log.action_type || '').toLowerCase().includes(logSearchQuery.toLowerCase()) ||
+                    (log.module || '').toLowerCase().includes(logSearchQuery.toLowerCase()) ||
+                    (log.details || '').toLowerCase().includes(logSearchQuery.toLowerCase())
+                  )
+                  .map((log: any, idx: number) => {
+                    const getActionIcon = () => {
+                      if (log.action_type?.includes('login')) return <LogIn className="h-4 w-4" />;
+                      if (log.action_type?.includes('logout')) return <LogOut className="h-4 w-4" />;
+                      if (log.action_type?.includes('save') || log.action_type?.includes('add') || log.action_type?.includes('create')) return <Plus className="h-4 w-4" />;
+                      if (log.action_type?.includes('delete') || log.action_type?.includes('remove')) return <Trash2 className="h-4 w-4" />;
+                      if (log.action_type?.includes('edit') || log.action_type?.includes('update')) return <Edit className="h-4 w-4" />;
+                      return <Settings className="h-4 w-4" />;
+                    };
+
+                    const getActionColor = () => {
+                      if (log.action_type?.includes('login')) return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+                      if (log.action_type?.includes('logout')) return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+                      if (log.action_type?.includes('delete') || log.action_type?.includes('remove')) return 'bg-red-500/15 text-red-400 border-red-500/30';
+                      if (log.action_type?.includes('save') || log.action_type?.includes('add')) return 'bg-primary/15 text-primary border-primary/30';
+                      return 'bg-secondary text-muted-foreground border-border/30';
+                    };
+
+                    return (
+                      <motion.div key={log.id || idx}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: idx * 0.02 }}>
+                        <Card className="glass-card border-border/30 hover:border-primary/20 transition-all">
+                          <CardContent className="p-4">
+                            <div className="flex items-start gap-3">
+                              <div className={`p-2 rounded-lg border shrink-0 ${getActionColor()}`}>
+                                {getActionIcon()}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap mb-1">
+                                  <span className="font-semibold text-foreground text-sm">
+                                    {log.user_name || 'Unknown'}
+                                  </span>
+                                  <span className="text-xs text-muted-foreground">
+                                    ({log.user_email || ''})
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 flex-wrap mb-1">
+                                  <Badge variant="outline" className={`text-xs ${getActionColor()}`}>
+                                    {log.action_type}
+                                  </Badge>
+                                  {log.module && (
+                                    <Badge variant="outline" className="text-xs border-accent/30 text-accent">
+                                      {log.module}
+                                    </Badge>
+                                  )}
+                                </div>
+                                {log.details && (
+                                  <p className="text-xs text-muted-foreground mt-1">{log.details}</p>
+                                )}
+                              </div>
+                              <div className="text-right shrink-0">
+                                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                                  <Clock className="h-3 w-3" />
+                                  {new Date(log.created_at).toLocaleDateString()}
+                                </div>
+                                <p className="text-xs text-muted-foreground/70 mt-0.5">
+                                  {new Date(log.created_at).toLocaleTimeString()}
+                                </p>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </motion.div>
+                    );
+                  })}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
 
       {/* Edit Role Dialog */}
