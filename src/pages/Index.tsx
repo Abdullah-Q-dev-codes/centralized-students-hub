@@ -32,6 +32,20 @@ const Index = () => {
     return () => clearInterval(timer);
   }, []);
 
+  // Fetch user's display name
+  useEffect(() => {
+    const fetchName = async () => {
+      if (!user) return;
+      const { data } = await supabase
+        .from('profiles')
+        .select('full_name')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (data?.full_name) setUserName(data.full_name);
+    };
+    fetchName();
+  }, [user]);
+
   const { data: students, isLoading: isLoadingStudents } = useQuery({
     queryKey: ['students', searchQuery],
     queryFn: async () => {
