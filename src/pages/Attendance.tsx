@@ -605,7 +605,7 @@ const Attendance = () => {
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: idx * 0.03 }}
-                          className="p-4 hover:bg-secondary/20 transition-colors"
+                          className="p-3 sm:p-4 hover:bg-secondary/20 transition-colors"
                         >
                           {/* Mobile View */}
                           <div className="sm:hidden space-y-3">
