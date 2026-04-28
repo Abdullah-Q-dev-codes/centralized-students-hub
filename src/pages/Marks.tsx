@@ -28,6 +28,7 @@ interface MarkSubject {
   subject_name: string;
   subject_code: string;
   columns: string[];
+  column_totals: Record<string, number>;
   created_at: string;
 }
 
@@ -39,6 +40,7 @@ interface StudentWithMarks {
 }
 
 type ViewMode = 'batches' | 'subjects' | 'marks';
+type PassStatus = 'auto' | 'pass' | 'fail';
 
 const Marks = () => {
   const { toast } = useToast();
@@ -54,14 +56,19 @@ const Marks = () => {
   const [isAddSubjectOpen, setIsAddSubjectOpen] = useState(false);
   const [newSubjectName, setNewSubjectName] = useState("");
   const [newSubjectCode, setNewSubjectCode] = useState("");
-  const [newColumns, setNewColumns] = useState<string[]>(["Assignment 1", "Test 1"]);
+  const [newColumns, setNewColumns] = useState<{ name: string; total: number }[]>([
+    { name: "Assignment 1", total: 25 },
+    { name: "Test 1", total: 50 },
+  ]);
   const [newColumnInput, setNewColumnInput] = useState("");
+  const [newColumnTotalInput, setNewColumnTotalInput] = useState("100");
 
   // Delete subject
   const [deleteSubjectId, setDeleteSubjectId] = useState<string | null>(null);
 
   // Marks
   const [marksData, setMarksData] = useState<Record<string, Record<string, number>>>({});
+  const [passStatus, setPassStatus] = useState<Record<string, PassStatus>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
 
