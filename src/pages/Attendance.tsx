@@ -329,7 +329,7 @@ const Attendance = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container py-6 max-w-7xl mx-auto">
+      <div className="w-full px-2 sm:px-4 py-4 sm:py-6 max-w-7xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
