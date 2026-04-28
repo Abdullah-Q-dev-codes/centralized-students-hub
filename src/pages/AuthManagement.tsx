@@ -215,6 +215,13 @@ const AuthManagement = () => {
 
         if (roleError) throw roleError;
 
+        // Ensure profile exists with the full name (in case trigger didn't fire)
+        await (supabase as any).from('profiles').upsert({
+          user_id: authData.user.id,
+          full_name: newUser.fullName,
+          email: newUser.email,
+        }, { onConflict: 'user_id' });
+
         toast({
           title: "User Added",
           description: `${newUser.email} has been added successfully.`,
