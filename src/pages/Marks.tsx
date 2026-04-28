@@ -520,25 +520,32 @@ const Marks = () => {
                 </div>
 
                 <div className="space-y-3">
-                  <Label className="text-foreground">Mark Columns</Label>
-                  <p className="text-xs text-muted-foreground">Add columns like Assignment 1, Test 1, CIA, etc.</p>
+                  <Label className="text-foreground">Mark Columns (with Total Marks)</Label>
+                  <p className="text-xs text-muted-foreground">Add columns like Assignment 1, Test 1 with their max marks (e.g. 25, 50, 100)</p>
                   
-                  <div className="flex gap-2">
+                  <div className="grid grid-cols-[1fr_100px_auto] gap-2">
                     <Input value={newColumnInput} onChange={e => setNewColumnInput(e.target.value)}
-                      placeholder="Column name..." className="bg-secondary/50 border-border/50 flex-1"
+                      placeholder="Column name..." className="bg-secondary/50 border-border/50"
                       style={{ fontSize: '16px' }}
                       onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleAddColumn())} />
+                    <Input value={newColumnTotalInput} onChange={e => setNewColumnTotalInput(e.target.value)}
+                      type="number" inputMode="numeric" placeholder="Total"
+                      className="bg-secondary/50 border-border/50 text-center"
+                      style={{ fontSize: '16px' }} />
                     <Button type="button" onClick={handleAddColumn} size="sm" className="shrink-0">
                       <Plus className="h-4 w-4" />
                     </Button>
                   </div>
 
-                  <div className="space-y-2 max-h-40 overflow-y-auto">
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
                     {newColumns.map((col, idx) => (
                       <motion.div key={idx} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}
-                        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-secondary/50 border border-border/30">
+                        className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-secondary/50 border border-border/30">
                         <GripVertical className="h-4 w-4 text-muted-foreground/50" />
-                        <span className="text-sm text-foreground flex-1">{col}</span>
+                        <span className="text-sm text-foreground flex-1 font-medium">{col.name}</span>
+                        <Badge variant="outline" className="border-accent/30 text-accent text-xs">
+                          / {col.total}
+                        </Badge>
                         <button onClick={() => handleRemoveColumn(idx)}
                           className="p-1 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors">
                           <X className="h-3.5 w-3.5" />
