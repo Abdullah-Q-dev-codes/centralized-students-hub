@@ -178,13 +178,19 @@ const Marks = () => {
 
   const handleAddColumn = () => {
     const col = newColumnInput.trim();
+    const totalNum = Number(newColumnTotalInput) || 0;
     if (!col) return;
-    if (newColumns.includes(col)) {
+    if (totalNum <= 0) {
+      toast({ title: "Invalid Total", description: "Total marks must be greater than 0", variant: "destructive" });
+      return;
+    }
+    if (newColumns.some(c => c.name === col)) {
       toast({ title: "Duplicate", description: "Column already exists", variant: "destructive" });
       return;
     }
-    setNewColumns([...newColumns, col]);
+    setNewColumns([...newColumns, { name: col, total: totalNum }]);
     setNewColumnInput("");
+    setNewColumnTotalInput("100");
   };
 
   const handleRemoveColumn = (idx: number) => {
@@ -202,11 +208,16 @@ const Marks = () => {
     }
 
     try {
-      const { error } = await supabase.from('mark_subjects').insert({
+      const colsArr = newColumns.map(c => c.name);
+      const colTotals: Record<string, number> = {};
+      newColumns.forEach(c => { colTotals[c.name] = c.total; });
+
+      const { error } = await (supabase as any).from('mark_subjects').insert({
         batch_id: selectedBatchId,
         subject_name: newSubjectName.trim(),
         subject_code: newSubjectCode.trim(),
-        columns: newColumns,
+        columns: colsArr,
+        column_totals: colTotals,
       });
       if (error) throw error;
 
@@ -215,7 +226,7 @@ const Marks = () => {
       setIsAddSubjectOpen(false);
       setNewSubjectName("");
       setNewSubjectCode("");
-      setNewColumns(["Assignment 1", "Test 1"]);
+      setNewColumns([{ name: "Assignment 1", total: 25 }, { name: "Test 1", total: 50 }]);
       refetchSubjects();
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
