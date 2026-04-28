@@ -28,6 +28,7 @@ interface MarkSubject {
   subject_name: string;
   subject_code: string;
   columns: string[];
+  column_totals: Record<string, number>;
   created_at: string;
 }
 
@@ -39,6 +40,7 @@ interface StudentWithMarks {
 }
 
 type ViewMode = 'batches' | 'subjects' | 'marks';
+type PassStatus = 'auto' | 'pass' | 'fail';
 
 const Marks = () => {
   const { toast } = useToast();
@@ -54,14 +56,19 @@ const Marks = () => {
   const [isAddSubjectOpen, setIsAddSubjectOpen] = useState(false);
   const [newSubjectName, setNewSubjectName] = useState("");
   const [newSubjectCode, setNewSubjectCode] = useState("");
-  const [newColumns, setNewColumns] = useState<string[]>(["Assignment 1", "Test 1"]);
+  const [newColumns, setNewColumns] = useState<{ name: string; total: number }[]>([
+    { name: "Assignment 1", total: 25 },
+    { name: "Test 1", total: 50 },
+  ]);
   const [newColumnInput, setNewColumnInput] = useState("");
+  const [newColumnTotalInput, setNewColumnTotalInput] = useState("100");
 
   // Delete subject
   const [deleteSubjectId, setDeleteSubjectId] = useState<string | null>(null);
 
   // Marks
   const [marksData, setMarksData] = useState<Record<string, Record<string, number>>>({});
+  const [passStatus, setPassStatus] = useState<Record<string, PassStatus>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
 
@@ -75,10 +82,16 @@ const Marks = () => {
         .eq('batch_id', selectedBatchId!)
         .order('created_at');
       if (error) throw error;
-      return (data || []).map((s: any) => ({
-        ...s,
-        columns: Array.isArray(s.columns) ? s.columns : JSON.parse(s.columns || '[]'),
-      })) as MarkSubject[];
+      return (data || []).map((s: any) => {
+        const cols: string[] = Array.isArray(s.columns) ? s.columns : JSON.parse(s.columns || '[]');
+        let totals: Record<string, number> = {};
+        try {
+          totals = typeof s.column_totals === 'string' ? JSON.parse(s.column_totals) : (s.column_totals || {});
+        } catch { totals = {}; }
+        // backfill defaults
+        cols.forEach(c => { if (totals[c] == null) totals[c] = 100; });
+        return { ...s, columns: cols, column_totals: totals } as MarkSubject;
+      });
     },
     enabled: !!selectedBatchId,
   });
@@ -113,6 +126,20 @@ const Marks = () => {
     enabled: !!selectedSubject?.id,
   });
 
+  // Fetch manual pass/fail overrides for selected subject
+  const { data: existingPassStatus, refetch: refetchPassStatus } = useQuery({
+    queryKey: ['subject-pass-status', selectedSubject?.id],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from('subject_pass_status')
+        .select('*')
+        .eq('subject_id', selectedSubject!.id);
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!selectedSubject?.id,
+  });
+
   // Initialize marks data when existing marks load
   useEffect(() => {
     if (existingMarks && students && selectedSubject) {
@@ -131,6 +158,18 @@ const Marks = () => {
     }
   }, [existingMarks, students, selectedSubject]);
 
+  // Initialize pass status overrides
+  useEffect(() => {
+    if (existingPassStatus && students) {
+      const map: Record<string, PassStatus> = {};
+      students.forEach(s => {
+        const existing = existingPassStatus.find((p: any) => p.student_id === s.id);
+        map[s.id] = (existing?.status as PassStatus) || 'auto';
+      });
+      setPassStatus(map);
+    }
+  }, [existingPassStatus, students]);
+
   const handleSelectBatch = (batchId: string, batchName: string) => {
     setSelectedBatchId(batchId);
     setSelectedBatchName(batchName);
@@ -139,13 +178,19 @@ const Marks = () => {
 
   const handleAddColumn = () => {
     const col = newColumnInput.trim();
+    const totalNum = Number(newColumnTotalInput) || 0;
     if (!col) return;
-    if (newColumns.includes(col)) {
+    if (totalNum <= 0) {
+      toast({ title: "Invalid Total", description: "Total marks must be greater than 0", variant: "destructive" });
+      return;
+    }
+    if (newColumns.some(c => c.name === col)) {
       toast({ title: "Duplicate", description: "Column already exists", variant: "destructive" });
       return;
     }
-    setNewColumns([...newColumns, col]);
+    setNewColumns([...newColumns, { name: col, total: totalNum }]);
     setNewColumnInput("");
+    setNewColumnTotalInput("100");
   };
 
   const handleRemoveColumn = (idx: number) => {
@@ -163,11 +208,16 @@ const Marks = () => {
     }
 
     try {
-      const { error } = await supabase.from('mark_subjects').insert({
+      const colsArr = newColumns.map(c => c.name);
+      const colTotals: Record<string, number> = {};
+      newColumns.forEach(c => { colTotals[c.name] = c.total; });
+
+      const { error } = await (supabase as any).from('mark_subjects').insert({
         batch_id: selectedBatchId,
         subject_name: newSubjectName.trim(),
         subject_code: newSubjectCode.trim(),
-        columns: newColumns,
+        columns: colsArr,
+        column_totals: colTotals,
       });
       if (error) throw error;
 
@@ -176,7 +226,7 @@ const Marks = () => {
       setIsAddSubjectOpen(false);
       setNewSubjectName("");
       setNewSubjectCode("");
-      setNewColumns(["Assignment 1", "Test 1"]);
+      setNewColumns([{ name: "Assignment 1", total: 25 }, { name: "Test 1", total: 50 }]);
       refetchSubjects();
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -230,6 +280,19 @@ const Marks = () => {
 
       if (error) throw error;
 
+      // Save manual pass/fail overrides
+      const passUpserts = Object.entries(passStatus).map(([studentId, status]) => ({
+        subject_id: selectedSubject.id,
+        student_id: studentId,
+        status,
+      }));
+      if (passUpserts.length > 0) {
+        const { error: psErr } = await (supabase as any)
+          .from('subject_pass_status')
+          .upsert(passUpserts, { onConflict: 'subject_id,student_id' });
+        if (psErr) throw psErr;
+      }
+
       setIsSaved(true);
       logActivity('save_marks', 'Marks', `Saved marks for ${selectedSubject.subject_name}`);
       toast({ title: "✓ All Marks Saved", description: `Marks for ${selectedSubject.subject_name} saved successfully` });
@@ -247,15 +310,30 @@ const Marks = () => {
     return Object.values(cols).reduce((sum, v) => sum + v, 0);
   };
 
-  const getMaxTotal = () => (selectedSubject?.columns.length || 0) * 100;
+  const getMaxTotal = () => {
+    if (!selectedSubject) return 0;
+    return selectedSubject.columns.reduce((sum, c) => sum + (selectedSubject.column_totals[c] || 0), 0);
+  };
 
-  const getResultStatus = (studentId: string) => {
+  const getResultStatus = (studentId: string): 'PASS' | 'FAIL' | 'N/A' => {
+    const override = passStatus[studentId];
+    if (override === 'pass') return 'PASS';
+    if (override === 'fail') return 'FAIL';
     const total = getTotal(studentId);
     const max = getMaxTotal();
     if (max === 0) return 'N/A';
     const pct = (total / max) * 100;
     if (pct >= 50) return 'PASS';
     return 'FAIL';
+  };
+
+  const cyclePassStatus = (studentId: string) => {
+    setPassStatus(prev => {
+      const cur = prev[studentId] || 'auto';
+      const next: PassStatus = cur === 'auto' ? 'pass' : cur === 'pass' ? 'fail' : 'auto';
+      return { ...prev, [studentId]: next };
+    });
+    setIsSaved(false);
   };
 
   // Breadcrumbs
@@ -442,25 +520,32 @@ const Marks = () => {
                 </div>
 
                 <div className="space-y-3">
-                  <Label className="text-foreground">Mark Columns</Label>
-                  <p className="text-xs text-muted-foreground">Add columns like Assignment 1, Test 1, CIA, etc.</p>
+                  <Label className="text-foreground">Mark Columns (with Total Marks)</Label>
+                  <p className="text-xs text-muted-foreground">Add columns like Assignment 1, Test 1 with their max marks (e.g. 25, 50, 100)</p>
                   
-                  <div className="flex gap-2">
+                  <div className="grid grid-cols-[1fr_100px_auto] gap-2">
                     <Input value={newColumnInput} onChange={e => setNewColumnInput(e.target.value)}
-                      placeholder="Column name..." className="bg-secondary/50 border-border/50 flex-1"
+                      placeholder="Column name..." className="bg-secondary/50 border-border/50"
                       style={{ fontSize: '16px' }}
                       onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleAddColumn())} />
+                    <Input value={newColumnTotalInput} onChange={e => setNewColumnTotalInput(e.target.value)}
+                      type="number" inputMode="numeric" placeholder="Total"
+                      className="bg-secondary/50 border-border/50 text-center"
+                      style={{ fontSize: '16px' }} />
                     <Button type="button" onClick={handleAddColumn} size="sm" className="shrink-0">
                       <Plus className="h-4 w-4" />
                     </Button>
                   </div>
 
-                  <div className="space-y-2 max-h-40 overflow-y-auto">
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
                     {newColumns.map((col, idx) => (
                       <motion.div key={idx} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }}
-                        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-secondary/50 border border-border/30">
+                        className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-secondary/50 border border-border/30">
                         <GripVertical className="h-4 w-4 text-muted-foreground/50" />
-                        <span className="text-sm text-foreground flex-1">{col}</span>
+                        <span className="text-sm text-foreground flex-1 font-medium">{col.name}</span>
+                        <Badge variant="outline" className="border-accent/30 text-accent text-xs">
+                          / {col.total}
+                        </Badge>
                         <button onClick={() => handleRemoveColumn(idx)}
                           className="p-1 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors">
                           <X className="h-3.5 w-3.5" />
@@ -552,14 +637,14 @@ const Marks = () => {
           className="flex flex-wrap gap-2">
           {selectedSubject?.columns.map((col, i) => (
             <span key={i} className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-primary/10 to-accent/5 border border-primary/20 text-sm text-foreground font-medium">
-              {col}
+              {col} <span className="text-accent font-bold">/ {selectedSubject.column_totals[col] || 0}</span>
             </span>
           ))}
           <span className="px-3 py-1.5 rounded-lg bg-accent/10 border border-accent/20 text-sm text-accent font-semibold">
-            Total
+            Total / {getMaxTotal()}
           </span>
           <span className="px-3 py-1.5 rounded-lg bg-secondary/50 border border-border/30 text-sm text-muted-foreground font-medium">
-            Result
+            Result (click to override)
           </span>
         </motion.div>
 
@@ -572,14 +657,15 @@ const Marks = () => {
                 <tr className="border-b border-border/50 bg-secondary/30">
                   <th className="text-left px-4 py-4 text-sm font-semibold text-foreground min-w-[180px]">Student</th>
                   {selectedSubject?.columns.map((col, i) => (
-                    <th key={i} className="text-center px-3 py-4 text-sm font-semibold text-foreground min-w-[100px]">
+                    <th key={i} className="text-center px-3 py-4 text-sm font-semibold text-foreground min-w-[120px]">
                       <div className="flex flex-col items-center gap-0.5">
                         <span>{col}</span>
+                        <span className="text-xs font-normal text-accent">Max: {selectedSubject.column_totals[col] || 0}</span>
                       </div>
                     </th>
                   ))}
-                  <th className="text-center px-3 py-4 text-sm font-bold text-accent min-w-[80px]">Total</th>
-                  <th className="text-center px-3 py-4 text-sm font-bold text-foreground min-w-[90px]">Result</th>
+                  <th className="text-center px-3 py-4 text-sm font-bold text-accent min-w-[110px]">Total</th>
+                  <th className="text-center px-3 py-4 text-sm font-bold text-foreground min-w-[110px]">Result</th>
                 </tr>
               </thead>
               <tbody>
@@ -599,7 +685,9 @@ const Marks = () => {
                 ) : (
                   students.map((student, idx) => {
                     const total = getTotal(student.id);
+                    const max = getMaxTotal();
                     const result = getResultStatus(student.id);
+                    const override = passStatus[student.id] || 'auto';
                     return (
                       <motion.tr key={student.id}
                         initial={{ opacity: 0 }}
@@ -617,32 +705,46 @@ const Marks = () => {
                             </div>
                           </div>
                         </td>
-                        {selectedSubject?.columns.map((col, i) => (
-                          <td key={i} className="text-center px-3 py-3">
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              value={marksData[student.id]?.[col] ?? 0}
-                              onChange={e => handleMarkChange(student.id, col, e.target.value)}
-                              className="w-16 h-10 text-center rounded-lg border border-border/50 bg-secondary/30 text-foreground font-medium focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all mx-auto block"
-                              style={{ fontSize: '16px' }}
-                              min="0"
-                            />
-                          </td>
-                        ))}
+                        {selectedSubject?.columns.map((col, i) => {
+                          const colMax = selectedSubject.column_totals[col] || 0;
+                          return (
+                            <td key={i} className="text-center px-3 py-3">
+                              <div className="inline-flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  inputMode="numeric"
+                                  value={marksData[student.id]?.[col] ?? 0}
+                                  onChange={e => handleMarkChange(student.id, col, e.target.value)}
+                                  className="w-16 h-11 text-center rounded-lg border border-border/50 bg-secondary/30 text-foreground font-bold focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
+                                  style={{ fontSize: '16px' }}
+                                  min="0"
+                                  max={colMax}
+                                />
+                                <span className="text-xs text-muted-foreground font-medium">/{colMax}</span>
+                              </div>
+                            </td>
+                          );
+                        })}
                         <td className="text-center px-3 py-3">
-                          <span className="text-lg font-bold text-accent">{total}</span>
+                          <div className="inline-flex flex-col items-center">
+                            <span className="text-lg font-bold text-accent">{total}</span>
+                            <span className="text-[10px] text-muted-foreground">/ {max}</span>
+                          </div>
                         </td>
                         <td className="text-center px-3 py-3">
-                          <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${
-                            result === 'PASS' 
-                              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' 
-                              : result === 'FAIL'
-                              ? 'bg-red-500/15 text-red-400 border border-red-500/30'
-                              : 'bg-secondary text-muted-foreground'
-                          }`}>
+                          <button
+                            onClick={() => cyclePassStatus(student.id)}
+                            title={override === 'auto' ? 'Auto (click to override Pass)' : override === 'pass' ? 'Manual Pass (click to set Fail)' : 'Manual Fail (click to revert Auto)'}
+                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition-all hover:scale-105 active:scale-95 cursor-pointer ${
+                              result === 'PASS' 
+                                ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/30' 
+                                : result === 'FAIL'
+                                ? 'bg-red-500/20 text-red-400 border-red-500/40 hover:bg-red-500/30'
+                                : 'bg-secondary text-muted-foreground border-border/30'
+                            }`}>
                             {result}
-                          </span>
+                            {override !== 'auto' && <span className="text-[9px] opacity-70">●</span>}
+                          </button>
                         </td>
                       </motion.tr>
                     );

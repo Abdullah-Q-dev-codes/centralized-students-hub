@@ -231,6 +231,7 @@ export type Database = {
       mark_subjects: {
         Row: {
           batch_id: string
+          column_totals: Json
           columns: Json
           created_at: string | null
           id: string
@@ -239,6 +240,7 @@ export type Database = {
         }
         Insert: {
           batch_id: string
+          column_totals?: Json
           columns?: Json
           created_at?: string | null
           id?: string
@@ -247,6 +249,7 @@ export type Database = {
         }
         Update: {
           batch_id?: string
+          column_totals?: Json
           columns?: Json
           created_at?: string | null
           id?: string
@@ -510,6 +513,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      subject_pass_status: {
+        Row: {
+          created_at: string
+          id: string
+          status: string
+          student_id: string
+          subject_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          status?: string
+          student_id: string
+          subject_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          status?: string
+          student_id?: string
+          subject_id?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       test_results: {
         Row: {

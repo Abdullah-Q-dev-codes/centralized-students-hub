@@ -132,7 +132,7 @@ const AuthManagement = () => {
       const userMap = new Map<string, UserWithRole>();
 
       roles?.forEach(role => {
-        const profile = profiles?.find(p => p['roll number'] === role.user_id);
+        const profile = profiles?.find(p => p.user_id === role.user_id);
         const userCredentials = credentials?.filter(c => c.user_id === role.user_id) || [];
         
         let uiRole: UIRole = 'user';
@@ -214,6 +214,13 @@ const AuthManagement = () => {
           }]);
 
         if (roleError) throw roleError;
+
+        // Ensure profile exists with the full name (in case trigger didn't fire)
+        await (supabase as any).from('profiles').upsert({
+          user_id: authData.user.id,
+          full_name: newUser.fullName,
+          email: newUser.email,
+        }, { onConflict: 'user_id' });
 
         toast({
           title: "User Added",

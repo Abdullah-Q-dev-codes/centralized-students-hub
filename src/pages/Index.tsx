@@ -131,6 +131,19 @@ const Index = () => {
     return "Good Evening";
   };
 
+  // Random welcome line that changes each visit
+  const welcomeLines = [
+    "Ready to inspire some young minds today? ✨",
+    "Your students are lucky to have you! 🌟",
+    "Let's make today count. 🚀",
+    "Hope you're having a wonderful day! 💫",
+    "Time to shape the future! 🎓",
+    "Another great day to teach! 📚",
+    "Let's check on your students. 👋",
+    "You're doing amazing work! 💪",
+  ];
+  const welcomeLine = welcomeLines[Math.floor(Math.random() * welcomeLines.length)];
+
   return (
     <div className="min-h-screen">
       {/* Animated background elements */}
@@ -170,7 +183,7 @@ const Index = () => {
               </h1>
               <p className="text-muted-foreground text-lg flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-primary" />
-                Here's what's happening with your students today.
+                {welcomeLine}
               </p>
             </div>
             

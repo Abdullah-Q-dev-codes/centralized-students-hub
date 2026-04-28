@@ -109,9 +109,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       to={item.path}
                       onClick={() => setIsMobileOpen(false)}
                       className={cn(
-                        "flex items-center gap-4 px-4 py-4 rounded-xl text-base font-medium transition-all duration-200 group relative overflow-hidden",
+                        "flex items-center gap-4 px-4 py-5 rounded-2xl text-lg font-semibold transition-all duration-200 group relative overflow-hidden",
                         isActive(item.path)
-                          ? "bg-primary/15 text-primary shadow-sm"
+                          ? "bg-gradient-to-r from-primary/20 via-primary/10 to-transparent text-primary shadow-sm"
                           : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                         isCollapsed && "justify-center px-3"
                       )}
@@ -120,13 +120,13 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       {isActive(item.path) && (
                         <motion.div 
                           layoutId="activeIndicator"
-                          className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-10 bg-primary rounded-r-full"
+                          className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-12 bg-primary rounded-r-full"
                         />
                       )}
                       
                       <item.icon
                         className={cn(
-                          "h-6 w-6 shrink-0 transition-transform duration-200 group-hover:scale-110",
+                          "h-7 w-7 shrink-0 transition-transform duration-200 group-hover:scale-110",
                           isActive(item.path) && "text-primary"
                         )}
                       />
@@ -336,7 +336,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
               animate={{ x: 0 }}
               exit={{ x: -320 }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="lg:hidden fixed left-0 top-0 h-screen w-80 border-r border-border/50 bg-card z-50"
+              className="lg:hidden fixed left-0 top-0 h-screen w-[88vw] max-w-[360px] border-r border-border/50 bg-card z-50 shadow-2xl shadow-primary/10"
             >
               <SidebarContent />
             </motion.aside>
