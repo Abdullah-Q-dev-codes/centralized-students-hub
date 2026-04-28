@@ -82,10 +82,16 @@ const Marks = () => {
         .eq('batch_id', selectedBatchId!)
         .order('created_at');
       if (error) throw error;
-      return (data || []).map((s: any) => ({
-        ...s,
-        columns: Array.isArray(s.columns) ? s.columns : JSON.parse(s.columns || '[]'),
-      })) as MarkSubject[];
+      return (data || []).map((s: any) => {
+        const cols: string[] = Array.isArray(s.columns) ? s.columns : JSON.parse(s.columns || '[]');
+        let totals: Record<string, number> = {};
+        try {
+          totals = typeof s.column_totals === 'string' ? JSON.parse(s.column_totals) : (s.column_totals || {});
+        } catch { totals = {}; }
+        // backfill defaults
+        cols.forEach(c => { if (totals[c] == null) totals[c] = 100; });
+        return { ...s, columns: cols, column_totals: totals } as MarkSubject;
+      });
     },
     enabled: !!selectedBatchId,
   });
