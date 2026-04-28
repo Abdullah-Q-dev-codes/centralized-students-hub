@@ -126,6 +126,20 @@ const Marks = () => {
     enabled: !!selectedSubject?.id,
   });
 
+  // Fetch manual pass/fail overrides for selected subject
+  const { data: existingPassStatus, refetch: refetchPassStatus } = useQuery({
+    queryKey: ['subject-pass-status', selectedSubject?.id],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from('subject_pass_status')
+        .select('*')
+        .eq('subject_id', selectedSubject!.id);
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!selectedSubject?.id,
+  });
+
   // Initialize marks data when existing marks load
   useEffect(() => {
     if (existingMarks && students && selectedSubject) {
@@ -143,6 +157,18 @@ const Marks = () => {
       setIsSaved(false);
     }
   }, [existingMarks, students, selectedSubject]);
+
+  // Initialize pass status overrides
+  useEffect(() => {
+    if (existingPassStatus && students) {
+      const map: Record<string, PassStatus> = {};
+      students.forEach(s => {
+        const existing = existingPassStatus.find((p: any) => p.student_id === s.id);
+        map[s.id] = (existing?.status as PassStatus) || 'auto';
+      });
+      setPassStatus(map);
+    }
+  }, [existingPassStatus, students]);
 
   const handleSelectBatch = (batchId: string, batchName: string) => {
     setSelectedBatchId(batchId);
