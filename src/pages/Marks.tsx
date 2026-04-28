@@ -280,6 +280,19 @@ const Marks = () => {
 
       if (error) throw error;
 
+      // Save manual pass/fail overrides
+      const passUpserts = Object.entries(passStatus).map(([studentId, status]) => ({
+        subject_id: selectedSubject.id,
+        student_id: studentId,
+        status,
+      }));
+      if (passUpserts.length > 0) {
+        const { error: psErr } = await (supabase as any)
+          .from('subject_pass_status')
+          .upsert(passUpserts, { onConflict: 'subject_id,student_id' });
+        if (psErr) throw psErr;
+      }
+
       setIsSaved(true);
       logActivity('save_marks', 'Marks', `Saved marks for ${selectedSubject.subject_name}`);
       toast({ title: "✓ All Marks Saved", description: `Marks for ${selectedSubject.subject_name} saved successfully` });
@@ -297,15 +310,30 @@ const Marks = () => {
     return Object.values(cols).reduce((sum, v) => sum + v, 0);
   };
 
-  const getMaxTotal = () => (selectedSubject?.columns.length || 0) * 100;
+  const getMaxTotal = () => {
+    if (!selectedSubject) return 0;
+    return selectedSubject.columns.reduce((sum, c) => sum + (selectedSubject.column_totals[c] || 0), 0);
+  };
 
-  const getResultStatus = (studentId: string) => {
+  const getResultStatus = (studentId: string): 'PASS' | 'FAIL' | 'N/A' => {
+    const override = passStatus[studentId];
+    if (override === 'pass') return 'PASS';
+    if (override === 'fail') return 'FAIL';
     const total = getTotal(studentId);
     const max = getMaxTotal();
     if (max === 0) return 'N/A';
     const pct = (total / max) * 100;
     if (pct >= 50) return 'PASS';
     return 'FAIL';
+  };
+
+  const cyclePassStatus = (studentId: string) => {
+    setPassStatus(prev => {
+      const cur = prev[studentId] || 'auto';
+      const next: PassStatus = cur === 'auto' ? 'pass' : cur === 'pass' ? 'fail' : 'auto';
+      return { ...prev, [studentId]: next };
+    });
+    setIsSaved(false);
   };
 
   // Breadcrumbs
