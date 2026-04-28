@@ -612,16 +612,24 @@ const Timetable = () => {
                                     </div>
                                   )}
                                 </TableCell>
-                                {timeSlots.map((slot) => (
-                                  <TableCell key={`${day.id}-${slot.id}`} className="p-1.5">
-                                    <Input
-                                      value={getSubject(day.id, slot.id)}
-                                      onChange={(e) => handleSubjectChange(day.id, slot.id, e.target.value)}
-                                      placeholder="Subject"
-                                      className="text-center bg-background/50 border-dashed hover:border-solid focus:border-solid transition-all"
-                                    />
-                                  </TableCell>
-                                ))}
+                                {timeSlots.map((slot) => {
+                                  const subj = getSubject(day.id, slot.id);
+                                  return (
+                                    <TableCell key={`${day.id}-${slot.id}`} className="p-1.5">
+                                      <Input
+                                        value={subj}
+                                        onChange={(e) => handleSubjectChange(day.id, slot.id, e.target.value)}
+                                        placeholder="—"
+                                        style={{ fontSize: '16px' }}
+                                        className={`text-center h-11 rounded-xl font-medium transition-all border-2 ${
+                                          subj 
+                                            ? 'bg-gradient-to-br from-primary/10 via-accent/5 to-transparent border-primary/30 text-foreground shadow-sm hover:shadow-md hover:border-primary/50' 
+                                            : 'bg-secondary/30 border-dashed border-border/40 text-muted-foreground hover:border-primary/40'
+                                        }`}
+                                      />
+                                    </TableCell>
+                                  );
+                                })}
                               </TableRow>
                             ))}
                           </TableBody>
