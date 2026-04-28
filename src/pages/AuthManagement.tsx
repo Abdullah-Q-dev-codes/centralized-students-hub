@@ -132,7 +132,7 @@ const AuthManagement = () => {
       const userMap = new Map<string, UserWithRole>();
 
       roles?.forEach(role => {
-        const profile = profiles?.find(p => p['roll number'] === role.user_id);
+        const profile = profiles?.find(p => p.user_id === role.user_id);
         const userCredentials = credentials?.filter(c => c.user_id === role.user_id) || [];
         
         let uiRole: UIRole = 'user';
