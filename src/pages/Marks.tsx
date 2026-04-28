@@ -637,14 +637,14 @@ const Marks = () => {
           className="flex flex-wrap gap-2">
           {selectedSubject?.columns.map((col, i) => (
             <span key={i} className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-primary/10 to-accent/5 border border-primary/20 text-sm text-foreground font-medium">
-              {col}
+              {col} <span className="text-accent font-bold">/ {selectedSubject.column_totals[col] || 0}</span>
             </span>
           ))}
           <span className="px-3 py-1.5 rounded-lg bg-accent/10 border border-accent/20 text-sm text-accent font-semibold">
-            Total
+            Total / {getMaxTotal()}
           </span>
           <span className="px-3 py-1.5 rounded-lg bg-secondary/50 border border-border/30 text-sm text-muted-foreground font-medium">
-            Result
+            Result (click to override)
           </span>
         </motion.div>
 
@@ -657,14 +657,15 @@ const Marks = () => {
                 <tr className="border-b border-border/50 bg-secondary/30">
                   <th className="text-left px-4 py-4 text-sm font-semibold text-foreground min-w-[180px]">Student</th>
                   {selectedSubject?.columns.map((col, i) => (
-                    <th key={i} className="text-center px-3 py-4 text-sm font-semibold text-foreground min-w-[100px]">
+                    <th key={i} className="text-center px-3 py-4 text-sm font-semibold text-foreground min-w-[120px]">
                       <div className="flex flex-col items-center gap-0.5">
                         <span>{col}</span>
+                        <span className="text-xs font-normal text-accent">Max: {selectedSubject.column_totals[col] || 0}</span>
                       </div>
                     </th>
                   ))}
-                  <th className="text-center px-3 py-4 text-sm font-bold text-accent min-w-[80px]">Total</th>
-                  <th className="text-center px-3 py-4 text-sm font-bold text-foreground min-w-[90px]">Result</th>
+                  <th className="text-center px-3 py-4 text-sm font-bold text-accent min-w-[110px]">Total</th>
+                  <th className="text-center px-3 py-4 text-sm font-bold text-foreground min-w-[110px]">Result</th>
                 </tr>
               </thead>
               <tbody>
@@ -684,7 +685,9 @@ const Marks = () => {
                 ) : (
                   students.map((student, idx) => {
                     const total = getTotal(student.id);
+                    const max = getMaxTotal();
                     const result = getResultStatus(student.id);
+                    const override = passStatus[student.id] || 'auto';
                     return (
                       <motion.tr key={student.id}
                         initial={{ opacity: 0 }}
@@ -702,32 +705,46 @@ const Marks = () => {
                             </div>
                           </div>
                         </td>
-                        {selectedSubject?.columns.map((col, i) => (
-                          <td key={i} className="text-center px-3 py-3">
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              value={marksData[student.id]?.[col] ?? 0}
-                              onChange={e => handleMarkChange(student.id, col, e.target.value)}
-                              className="w-16 h-10 text-center rounded-lg border border-border/50 bg-secondary/30 text-foreground font-medium focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all mx-auto block"
-                              style={{ fontSize: '16px' }}
-                              min="0"
-                            />
-                          </td>
-                        ))}
+                        {selectedSubject?.columns.map((col, i) => {
+                          const colMax = selectedSubject.column_totals[col] || 0;
+                          return (
+                            <td key={i} className="text-center px-3 py-3">
+                              <div className="inline-flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  inputMode="numeric"
+                                  value={marksData[student.id]?.[col] ?? 0}
+                                  onChange={e => handleMarkChange(student.id, col, e.target.value)}
+                                  className="w-16 h-11 text-center rounded-lg border border-border/50 bg-secondary/30 text-foreground font-bold focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
+                                  style={{ fontSize: '16px' }}
+                                  min="0"
+                                  max={colMax}
+                                />
+                                <span className="text-xs text-muted-foreground font-medium">/{colMax}</span>
+                              </div>
+                            </td>
+                          );
+                        })}
                         <td className="text-center px-3 py-3">
-                          <span className="text-lg font-bold text-accent">{total}</span>
+                          <div className="inline-flex flex-col items-center">
+                            <span className="text-lg font-bold text-accent">{total}</span>
+                            <span className="text-[10px] text-muted-foreground">/ {max}</span>
+                          </div>
                         </td>
                         <td className="text-center px-3 py-3">
-                          <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold ${
-                            result === 'PASS' 
-                              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' 
-                              : result === 'FAIL'
-                              ? 'bg-red-500/15 text-red-400 border border-red-500/30'
-                              : 'bg-secondary text-muted-foreground'
-                          }`}>
+                          <button
+                            onClick={() => cyclePassStatus(student.id)}
+                            title={override === 'auto' ? 'Auto (click to override Pass)' : override === 'pass' ? 'Manual Pass (click to set Fail)' : 'Manual Fail (click to revert Auto)'}
+                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition-all hover:scale-105 active:scale-95 cursor-pointer ${
+                              result === 'PASS' 
+                                ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/30' 
+                                : result === 'FAIL'
+                                ? 'bg-red-500/20 text-red-400 border-red-500/40 hover:bg-red-500/30'
+                                : 'bg-secondary text-muted-foreground border-border/30'
+                            }`}>
                             {result}
-                          </span>
+                            {override !== 'auto' && <span className="text-[9px] opacity-70">●</span>}
+                          </button>
                         </td>
                       </motion.tr>
                     );
