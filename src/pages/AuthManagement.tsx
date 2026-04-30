@@ -79,6 +79,35 @@ const AuthManagement = () => {
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
   const [logSearchQuery, setLogSearchQuery] = useState("");
 
+  // Admin re-auth gate (must verify password every session entry)
+  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [gatePassword, setGatePassword] = useState("");
+  const [gateError, setGateError] = useState("");
+  const [isVerifyingGate, setIsVerifyingGate] = useState(false);
+
+  const handleVerifyGate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGateError("");
+    if (!user?.email) {
+      setGateError("No user session found");
+      return;
+    }
+    setIsVerifyingGate(true);
+    const { error } = await supabase.auth.signInWithPassword({
+      email: user.email,
+      password: gatePassword,
+    });
+    setIsVerifyingGate(false);
+    if (error) {
+      setGateError("Incorrect password. Access denied.");
+      setGatePassword("");
+      return;
+    }
+    setIsUnlocked(true);
+    setGatePassword("");
+    toast({ title: "Access Granted", description: "Welcome to Auth Management" });
+  };
+
   const fetchActivityLogs = async () => {
     setIsLoadingLogs(true);
     try {
