@@ -79,31 +79,73 @@ const AuthManagement = () => {
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
   const [logSearchQuery, setLogSearchQuery] = useState("");
 
-  // Admin re-auth gate (must verify password every session entry)
+  // Admin re-auth gate (must verify any admin email + password every session entry)
   const [isUnlocked, setIsUnlocked] = useState(false);
+  const [gateEmail, setGateEmail] = useState("");
   const [gatePassword, setGatePassword] = useState("");
   const [gateError, setGateError] = useState("");
   const [isVerifyingGate, setIsVerifyingGate] = useState(false);
+  const [showGatePassword, setShowGatePassword] = useState(false);
 
   const handleVerifyGate = async (e: React.FormEvent) => {
     e.preventDefault();
     setGateError("");
-    if (!user?.email) {
-      setGateError("No user session found");
+    if (!gateEmail || !gatePassword) {
+      setGateError("Enter both admin ID and password");
       return;
     }
+
     setIsVerifyingGate(true);
-    const { error } = await supabase.auth.signInWithPassword({
-      email: user.email,
+
+    // Preserve current session so we don't kick the logged-in user
+    const { data: currentSession } = await supabase.auth.getSession();
+
+    // Verify the credentials by attempting sign-in
+    const { data: signInData, error } = await supabase.auth.signInWithPassword({
+      email: gateEmail.trim(),
       password: gatePassword,
     });
-    setIsVerifyingGate(false);
-    if (error) {
-      setGateError("Incorrect password. Access denied.");
+
+    if (error || !signInData.user) {
+      // Restore prior session if it was changed
+      if (currentSession.session) {
+        await supabase.auth.setSession({
+          access_token: currentSession.session.access_token,
+          refresh_token: currentSession.session.refresh_token,
+        });
+      }
+      setIsVerifyingGate(false);
+      setGateError("Invalid admin credentials. Access denied.");
       setGatePassword("");
       return;
     }
+
+    // Check the verified user has admin role
+    const { data: roleRow } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', signInData.user.id)
+      .eq('role', 'admin')
+      .maybeSingle();
+
+    // Always restore the original session (don't switch accounts)
+    if (currentSession.session && currentSession.session.access_token !== signInData.session?.access_token) {
+      await supabase.auth.setSession({
+        access_token: currentSession.session.access_token,
+        refresh_token: currentSession.session.refresh_token,
+      });
+    }
+
+    setIsVerifyingGate(false);
+
+    if (!roleRow) {
+      setGateError("This account does not have admin privileges.");
+      setGatePassword("");
+      return;
+    }
+
     setIsUnlocked(true);
+    setGateEmail("");
     setGatePassword("");
     toast({ title: "Access Granted", description: "Welcome to Auth Management" });
   };
