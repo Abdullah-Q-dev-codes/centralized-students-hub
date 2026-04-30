@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { 
   Shield, Users, UserPlus, Edit, Trash2, Fingerprint, 
   Loader2, Search, Mail, RefreshCw, Hand, Plus, Sparkles,
-  Activity, Clock, Eye, LogIn, LogOut, Settings
+  Activity, Clock, Eye, EyeOff, LogIn, LogOut, Settings, Lock, KeyRound, ShieldCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
