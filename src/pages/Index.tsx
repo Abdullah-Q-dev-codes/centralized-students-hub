@@ -27,8 +27,9 @@ const Index = () => {
     attendanceRate: 0,
   });
 
+  // Update every minute (not every second) so the greeting & welcome line stay stable
   useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    const timer = setInterval(() => setCurrentTime(new Date()), 60_000);
     return () => clearInterval(timer);
   }, []);
 
@@ -131,18 +132,20 @@ const Index = () => {
     return "Good Evening";
   };
 
-  // Random welcome line that changes each visit
-  const welcomeLines = [
-    "Ready to inspire some young minds today? ✨",
-    "Your students are lucky to have you! 🌟",
-    "Let's make today count. 🚀",
-    "Hope you're having a wonderful day! 💫",
-    "Time to shape the future! 🎓",
-    "Another great day to teach! 📚",
-    "Let's check on your students. 👋",
-    "You're doing amazing work! 💪",
-  ];
-  const welcomeLine = welcomeLines[Math.floor(Math.random() * welcomeLines.length)];
+  // Random welcome line — picked ONCE per mount so it doesn't flicker
+  const [welcomeLine] = useState(() => {
+    const lines = [
+      "Ready to inspire some young minds today? ✨",
+      "Your students are lucky to have you! 🌟",
+      "Let's make today count. 🚀",
+      "Hope you're having a wonderful day! 💫",
+      "Time to shape the future! 🎓",
+      "Another great day to teach! 📚",
+      "Let's check on your students. 👋",
+      "You're doing amazing work! 💪",
+    ];
+    return lines[Math.floor(Math.random() * lines.length)];
+  });
 
   return (
     <div className="min-h-screen">
@@ -178,8 +181,11 @@ const Index = () => {
               </motion.div>
               <h1 className="text-4xl md:text-5xl font-bold">
                 <span className="text-foreground">{getGreeting()}</span>
-                {userName && <span className="gradient-text ml-2">, {userName.split(' ')[0]}</span>}
-                <span className="gradient-text">!</span>
+                {userName ? (
+                  <span className="gradient-text">, {userName.split(' ')[0]}!</span>
+                ) : (
+                  <span className="gradient-text">!</span>
+                )}
               </h1>
               <p className="text-muted-foreground text-lg flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-primary" />

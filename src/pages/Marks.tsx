@@ -685,7 +685,6 @@ const Marks = () => {
                 ) : (
                   students.map((student, idx) => {
                     const total = getTotal(student.id);
-                    const max = getMaxTotal();
                     const result = getResultStatus(student.id);
                     const override = passStatus[student.id] || 'auto';
                     return (
@@ -709,27 +708,21 @@ const Marks = () => {
                           const colMax = selectedSubject.column_totals[col] || 0;
                           return (
                             <td key={i} className="text-center px-3 py-3">
-                              <div className="inline-flex items-center gap-1">
-                                <input
-                                  type="number"
-                                  inputMode="numeric"
-                                  value={marksData[student.id]?.[col] ?? 0}
-                                  onChange={e => handleMarkChange(student.id, col, e.target.value)}
-                                  className="w-16 h-11 text-center rounded-lg border border-border/50 bg-secondary/30 text-foreground font-bold focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
-                                  style={{ fontSize: '16px' }}
-                                  min="0"
-                                  max={colMax}
-                                />
-                                <span className="text-xs text-muted-foreground font-medium">/{colMax}</span>
-                              </div>
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                value={marksData[student.id]?.[col] ?? 0}
+                                onChange={e => handleMarkChange(student.id, col, e.target.value)}
+                                className="w-20 h-11 text-center rounded-lg border border-border/50 bg-secondary/30 text-foreground font-bold focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
+                                style={{ fontSize: '16px' }}
+                                min="0"
+                                max={colMax}
+                              />
                             </td>
                           );
                         })}
                         <td className="text-center px-3 py-3">
-                          <div className="inline-flex flex-col items-center">
-                            <span className="text-lg font-bold text-accent">{total}</span>
-                            <span className="text-[10px] text-muted-foreground">/ {max}</span>
-                          </div>
+                          <span className="text-lg font-bold text-accent">{total}</span>
                         </td>
                         <td className="text-center px-3 py-3">
                           <button

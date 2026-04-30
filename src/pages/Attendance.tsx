@@ -585,7 +585,7 @@ const Attendance = () => {
               <div className="w-24 text-center">Actions</div>
             </div>
 
-            <ScrollArea className="h-[400px]">
+            <div className="min-h-[400px]">
               <div className="divide-y divide-border">
                 {students?.length === 0 ? (
                   <div className="p-8 text-center text-muted-foreground">
@@ -721,7 +721,7 @@ const Attendance = () => {
                   </AnimatePresence>
                 )}
               </div>
-            </ScrollArea>
+            </div>
           </div>
         </motion.div>
       </div>
