@@ -546,7 +546,7 @@ const AuthManagement = () => {
                       autoComplete="email"
                       autoFocus
                       required
-                      className="pl-10 bg-secondary/40 border-border/60 h-12 focus:border-primary/60 focus:ring-2 focus:ring-primary/20 transition-all"
+                      className="pl-10 bg-secondary/40 border-border/60 h-14 focus:border-primary/60 focus:ring-2 focus:ring-primary/20 transition-all"
                       style={{ fontSize: '16px' }}
                     />
                   </div>
@@ -567,7 +567,7 @@ const AuthManagement = () => {
                       placeholder="••••••••"
                       autoComplete="current-password"
                       required
-                      className="pl-10 pr-11 bg-secondary/40 border-border/60 h-12 focus:border-primary/60 focus:ring-2 focus:ring-primary/20 transition-all"
+                      className="pl-10 pr-11 bg-secondary/40 border-border/60 h-14 focus:border-primary/60 focus:ring-2 focus:ring-primary/20 transition-all"
                       style={{ fontSize: '16px' }}
                     />
                     <button
@@ -599,7 +599,7 @@ const AuthManagement = () => {
                 <Button
                   type="submit"
                   disabled={isVerifyingGate || !gatePassword || !gateEmail}
-                  className="w-full h-12 btn-premium text-primary-foreground shadow-lg shadow-primary/30 font-semibold text-base"
+                  className="w-full h-14 btn-premium text-primary-foreground shadow-lg shadow-primary/30 font-semibold text-base"
                 >
                   {isVerifyingGate ? (
                     <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Verifying credentials…</>
