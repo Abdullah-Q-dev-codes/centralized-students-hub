@@ -162,7 +162,7 @@ const Login = () => {
                 </Label>
                 <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email"
-                  className="h-11 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl"
+                  className="h-13 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl"
                   style={{ fontSize: '16px' }}
                   disabled={isLoading} autoComplete="email" />
               </div>
@@ -174,7 +174,7 @@ const Login = () => {
                 <div className="relative">
                   <Input id="password" type={showPassword ? "text" : "password"} value={password}
                     onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password"
-                    className="h-11 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl pr-11"
+                    className="h-13 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl pr-11"
                     style={{ fontSize: '16px' }}
                     disabled={isLoading} autoComplete="current-password" />
                   <button type="button" onClick={() => setShowPassword(!showPassword)}
@@ -185,7 +185,7 @@ const Login = () => {
               </div>
 
               <Button type="submit" disabled={isLoading}
-                className="w-full h-11 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-primary-foreground font-semibold rounded-xl shadow-lg shadow-primary/25">
+                className="w-full h-13 text-base bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-primary-foreground font-semibold rounded-xl shadow-lg shadow-primary/25">
                 {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Sign In <ArrowRight className="h-4 w-4 ml-2" /></>}
               </Button>
             </form>
@@ -204,7 +204,7 @@ const Login = () => {
                 </Label>
                 <Input id="fp-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your registered email"
-                  className="h-11 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl"
+                  className="h-13 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl"
                   style={{ fontSize: '16px' }}
                   autoComplete="email" />
               </div>
