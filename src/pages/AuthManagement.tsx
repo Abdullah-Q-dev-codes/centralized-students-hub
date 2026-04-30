@@ -426,6 +426,98 @@ const AuthManagement = () => {
     );
   }
 
+  // Admin password gate — must verify before entering Auth Management
+  if (!isUnlocked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden bg-background">
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl animate-float" />
+          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '-3s' }} />
+        </div>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="relative w-full max-w-md"
+        >
+          <Card className="glass-card-premium border-border/50 shadow-2xl">
+            <CardHeader className="text-center space-y-4 pb-2">
+              <motion.div
+                initial={{ scale: 0, rotate: -180 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ delay: 0.1, type: "spring", stiffness: 200 }}
+                className="mx-auto p-4 rounded-2xl bg-gradient-to-br from-primary to-primary/60 shadow-lg shadow-primary/30 w-fit"
+              >
+                <Shield className="h-10 w-10 text-primary-foreground" />
+              </motion.div>
+              <div className="space-y-1">
+                <CardTitle className="text-2xl font-bold text-foreground flex items-center justify-center gap-2">
+                  Secure Access
+                  <Sparkles className="h-5 w-5 text-accent animate-pulse" />
+                </CardTitle>
+                <CardDescription className="text-muted-foreground">
+                  Re-enter your admin password to enter
+                  <br />
+                  <span className="text-foreground font-medium">Auth Management</span>
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <form onSubmit={handleVerifyGate} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="gate-email" className="text-foreground text-xs uppercase tracking-wider">Admin</Label>
+                  <Input
+                    id="gate-email"
+                    value={user?.email || ''}
+                    disabled
+                    className="bg-secondary/30 border-border/50 text-muted-foreground"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="gate-password" className="text-foreground text-xs uppercase tracking-wider">Password</Label>
+                  <Input
+                    id="gate-password"
+                    type="password"
+                    value={gatePassword}
+                    onChange={(e) => setGatePassword(e.target.value)}
+                    placeholder="Enter admin password"
+                    autoFocus
+                    required
+                    className="bg-secondary/50 border-border/50 h-12"
+                    style={{ fontSize: '16px' }}
+                  />
+                </div>
+                {gateError && (
+                  <motion.p
+                    initial={{ opacity: 0, x: -8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    className="text-sm text-destructive font-medium flex items-center gap-2"
+                  >
+                    <Shield className="h-4 w-4" /> {gateError}
+                  </motion.p>
+                )}
+                <Button
+                  type="submit"
+                  disabled={isVerifyingGate || !gatePassword}
+                  className="w-full h-12 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg shadow-primary/25 font-semibold"
+                >
+                  {isVerifyingGate ? (
+                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Verifying...</>
+                  ) : (
+                    <><Shield className="h-4 w-4 mr-2" /> Unlock Access</>
+                  )}
+                </Button>
+              </form>
+              <p className="text-center text-xs text-muted-foreground mt-6">
+                🔒 Protected by end-to-end credential verification
+              </p>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       {/* Background decorations */}
