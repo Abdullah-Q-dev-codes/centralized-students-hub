@@ -493,7 +493,7 @@ const AuthManagement = () => {
           initial={{ opacity: 0, scale: 0.96, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.45, ease: 'easeOut' }}
-          className="relative w-full max-w-md"
+          className="relative w-full max-w-lg sm:max-w-xl"
         >
           {/* Glowing border ring */}
           <div className="absolute -inset-[1px] rounded-2xl bg-gradient-to-br from-primary/40 via-accent/30 to-primary/40 opacity-60 blur-sm animate-pulse-slow" />
