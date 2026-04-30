@@ -121,17 +121,17 @@ const Login = () => {
       </div>
 
       {/* Login Card */}
-      <div className="relative w-full max-w-[380px]">
-        <div className="glass-card-premium rounded-3xl p-6 sm:p-8 shadow-2xl border border-border/20">
+      <div className="relative w-full max-w-md sm:max-w-lg">
+        <div className="glass-card-premium rounded-3xl p-7 sm:p-10 shadow-2xl border border-border/20">
           {/* Logo */}
-          <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center mb-3">
-              <div className="relative p-3 rounded-2xl bg-gradient-to-br from-primary via-primary/80 to-accent shadow-lg shadow-primary/30">
-                <GraduationCap className="h-8 w-8 text-primary-foreground" />
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center mb-4">
+              <div className="relative p-4 rounded-2xl bg-gradient-to-br from-primary via-primary/80 to-accent shadow-lg shadow-primary/30">
+                <GraduationCap className="h-10 w-10 text-primary-foreground" />
               </div>
             </div>
-            <h1 className="text-2xl font-bold gradient-text mb-0.5">EduTrack</h1>
-            <p className="text-muted-foreground text-xs">Student Management System</p>
+            <h1 className="text-3xl sm:text-4xl font-bold gradient-text mb-1">EduTrack</h1>
+            <p className="text-muted-foreground text-sm">Student Management System</p>
           </div>
 
           {/* Auth Method Toggle */}
