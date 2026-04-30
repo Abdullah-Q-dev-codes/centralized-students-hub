@@ -685,7 +685,6 @@ const Marks = () => {
                 ) : (
                   students.map((student, idx) => {
                     const total = getTotal(student.id);
-                    const max = getMaxTotal();
                     const result = getResultStatus(student.id);
                     const override = passStatus[student.id] || 'auto';
                     return (
