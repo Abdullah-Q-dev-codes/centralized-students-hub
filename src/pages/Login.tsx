@@ -135,9 +135,9 @@ const Login = () => {
           </div>
 
           {/* Auth Method Toggle */}
-          <div className="flex gap-2 mb-5 p-1 bg-secondary/50 rounded-xl">
+          <div className="flex gap-2 mb-6 p-1.5 bg-secondary/50 rounded-2xl">
             <button type="button" onClick={() => setAuthMethod('password')}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-all ${
+              className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 rounded-xl text-sm sm:text-base font-medium transition-all ${
                 authMethod === 'password'
                   ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
                   : 'text-muted-foreground hover:text-foreground'
@@ -145,7 +145,7 @@ const Login = () => {
               <Lock className="h-4 w-4" /> Password
             </button>
             <button type="button" onClick={() => setAuthMethod('fingerprint')}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-all ${
+              className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 rounded-xl text-sm sm:text-base font-medium transition-all ${
                 authMethod === 'fingerprint'
                   ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
                   : 'text-muted-foreground hover:text-foreground'
