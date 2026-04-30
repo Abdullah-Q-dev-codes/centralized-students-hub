@@ -121,23 +121,23 @@ const Login = () => {
       </div>
 
       {/* Login Card */}
-      <div className="relative w-full max-w-[380px]">
-        <div className="glass-card-premium rounded-3xl p-6 sm:p-8 shadow-2xl border border-border/20">
+      <div className="relative w-full max-w-md sm:max-w-lg">
+        <div className="glass-card-premium rounded-3xl p-7 sm:p-10 shadow-2xl border border-border/20">
           {/* Logo */}
-          <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center mb-3">
-              <div className="relative p-3 rounded-2xl bg-gradient-to-br from-primary via-primary/80 to-accent shadow-lg shadow-primary/30">
-                <GraduationCap className="h-8 w-8 text-primary-foreground" />
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center mb-4">
+              <div className="relative p-4 rounded-2xl bg-gradient-to-br from-primary via-primary/80 to-accent shadow-lg shadow-primary/30">
+                <GraduationCap className="h-10 w-10 text-primary-foreground" />
               </div>
             </div>
-            <h1 className="text-2xl font-bold gradient-text mb-0.5">EduTrack</h1>
-            <p className="text-muted-foreground text-xs">Student Management System</p>
+            <h1 className="text-3xl sm:text-4xl font-bold gradient-text mb-1">EduTrack</h1>
+            <p className="text-muted-foreground text-sm">Student Management System</p>
           </div>
 
           {/* Auth Method Toggle */}
-          <div className="flex gap-2 mb-5 p-1 bg-secondary/50 rounded-xl">
+          <div className="flex gap-2 mb-6 p-1.5 bg-secondary/50 rounded-2xl">
             <button type="button" onClick={() => setAuthMethod('password')}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-all ${
+              className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 rounded-xl text-sm sm:text-base font-medium transition-all ${
                 authMethod === 'password'
                   ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
                   : 'text-muted-foreground hover:text-foreground'
@@ -145,7 +145,7 @@ const Login = () => {
               <Lock className="h-4 w-4" /> Password
             </button>
             <button type="button" onClick={() => setAuthMethod('fingerprint')}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-all ${
+              className={`flex-1 flex items-center justify-center gap-2 py-3 px-3 rounded-xl text-sm sm:text-base font-medium transition-all ${
                 authMethod === 'fingerprint'
                   ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
                   : 'text-muted-foreground hover:text-foreground'
@@ -162,7 +162,7 @@ const Login = () => {
                 </Label>
                 <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email"
-                  className="h-11 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl"
+                  className="h-12 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl"
                   style={{ fontSize: '16px' }}
                   disabled={isLoading} autoComplete="email" />
               </div>
@@ -174,7 +174,7 @@ const Login = () => {
                 <div className="relative">
                   <Input id="password" type={showPassword ? "text" : "password"} value={password}
                     onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password"
-                    className="h-11 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl pr-11"
+                    className="h-12 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl pr-11"
                     style={{ fontSize: '16px' }}
                     disabled={isLoading} autoComplete="current-password" />
                   <button type="button" onClick={() => setShowPassword(!showPassword)}
@@ -185,7 +185,7 @@ const Login = () => {
               </div>
 
               <Button type="submit" disabled={isLoading}
-                className="w-full h-11 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-primary-foreground font-semibold rounded-xl shadow-lg shadow-primary/25">
+                className="w-full h-12 text-base bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-primary-foreground font-semibold rounded-xl shadow-lg shadow-primary/25">
                 {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Sign In <ArrowRight className="h-4 w-4 ml-2" /></>}
               </Button>
             </form>
@@ -204,7 +204,7 @@ const Login = () => {
                 </Label>
                 <Input id="fp-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your registered email"
-                  className="h-11 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl"
+                  className="h-12 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl"
                   style={{ fontSize: '16px' }}
                   autoComplete="email" />
               </div>
