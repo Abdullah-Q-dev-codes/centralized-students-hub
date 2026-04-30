@@ -528,7 +528,7 @@ const AuthManagement = () => {
               </div>
             </CardHeader>
 
-            <CardContent className="pt-6 px-5 sm:px-6 pb-8">
+            <CardContent className="pt-6 px-6 sm:px-8 pb-10">
               <form onSubmit={handleVerifyGate} className="space-y-5">
                 {/* Admin email */}
                 <div className="space-y-2">
