@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { 
   Shield, Users, UserPlus, Edit, Trash2, Fingerprint, 
   Loader2, Search, Mail, RefreshCw, Hand, Plus, Sparkles,
-  Activity, Clock, Eye, LogIn, LogOut, Settings
+  Activity, Clock, Eye, EyeOff, LogIn, LogOut, Settings, Lock, KeyRound, ShieldCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -79,31 +79,73 @@ const AuthManagement = () => {
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
   const [logSearchQuery, setLogSearchQuery] = useState("");
 
-  // Admin re-auth gate (must verify password every session entry)
+  // Admin re-auth gate (must verify any admin email + password every session entry)
   const [isUnlocked, setIsUnlocked] = useState(false);
+  const [gateEmail, setGateEmail] = useState("");
   const [gatePassword, setGatePassword] = useState("");
   const [gateError, setGateError] = useState("");
   const [isVerifyingGate, setIsVerifyingGate] = useState(false);
+  const [showGatePassword, setShowGatePassword] = useState(false);
 
   const handleVerifyGate = async (e: React.FormEvent) => {
     e.preventDefault();
     setGateError("");
-    if (!user?.email) {
-      setGateError("No user session found");
+    if (!gateEmail || !gatePassword) {
+      setGateError("Enter both admin ID and password");
       return;
     }
+
     setIsVerifyingGate(true);
-    const { error } = await supabase.auth.signInWithPassword({
-      email: user.email,
+
+    // Preserve current session so we don't kick the logged-in user
+    const { data: currentSession } = await supabase.auth.getSession();
+
+    // Verify the credentials by attempting sign-in
+    const { data: signInData, error } = await supabase.auth.signInWithPassword({
+      email: gateEmail.trim(),
       password: gatePassword,
     });
-    setIsVerifyingGate(false);
-    if (error) {
-      setGateError("Incorrect password. Access denied.");
+
+    if (error || !signInData.user) {
+      // Restore prior session if it was changed
+      if (currentSession.session) {
+        await supabase.auth.setSession({
+          access_token: currentSession.session.access_token,
+          refresh_token: currentSession.session.refresh_token,
+        });
+      }
+      setIsVerifyingGate(false);
+      setGateError("Invalid admin credentials. Access denied.");
       setGatePassword("");
       return;
     }
+
+    // Check the verified user has admin role
+    const { data: roleRow } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', signInData.user.id)
+      .eq('role', 'admin')
+      .maybeSingle();
+
+    // Always restore the original session (don't switch accounts)
+    if (currentSession.session && currentSession.session.access_token !== signInData.session?.access_token) {
+      await supabase.auth.setSession({
+        access_token: currentSession.session.access_token,
+        refresh_token: currentSession.session.refresh_token,
+      });
+    }
+
+    setIsVerifyingGate(false);
+
+    if (!roleRow) {
+      setGateError("This account does not have admin privileges.");
+      setGatePassword("");
+      return;
+    }
+
     setIsUnlocked(true);
+    setGateEmail("");
     setGatePassword("");
     toast({ title: "Access Granted", description: "Welcome to Auth Management" });
   };
@@ -426,91 +468,155 @@ const AuthManagement = () => {
     );
   }
 
-  // Admin password gate — must verify before entering Auth Management
+  // Admin password gate — verify ANY admin's email + password to unlock
   if (!isUnlocked) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden bg-background">
+      <div className="min-h-[100dvh] w-full flex items-center justify-center px-4 py-8 relative overflow-hidden bg-background">
+        {/* Animated background orbs */}
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl animate-float" />
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '-3s' }} />
+          <div className="absolute -top-24 -left-24 w-72 h-72 sm:w-96 sm:h-96 bg-primary/15 rounded-full blur-3xl animate-float" />
+          <div className="absolute -bottom-24 -right-24 w-72 h-72 sm:w-96 sm:h-96 bg-accent/15 rounded-full blur-3xl animate-float" style={{ animationDelay: '-3s' }} />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
         </div>
+
+        {/* Grid overlay */}
+        <div
+          className="absolute inset-0 opacity-[0.04] pointer-events-none"
+          style={{
+            backgroundImage:
+              'linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)',
+            backgroundSize: '40px 40px',
+          }}
+        />
+
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 10 }}
+          initial={{ opacity: 0, scale: 0.96, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
+          transition={{ duration: 0.45, ease: 'easeOut' }}
           className="relative w-full max-w-md"
         >
-          <Card className="glass-card-premium border-border/50 shadow-2xl">
-            <CardHeader className="text-center space-y-4 pb-2">
+          {/* Glowing border ring */}
+          <div className="absolute -inset-[1px] rounded-2xl bg-gradient-to-br from-primary/40 via-accent/30 to-primary/40 opacity-60 blur-sm animate-pulse-slow" />
+
+          <Card className="relative glass-card-premium border-border/50 shadow-2xl rounded-2xl overflow-hidden">
+            {/* Top accent bar */}
+            <div className="h-1 w-full bg-gradient-to-r from-primary via-accent to-primary animate-gradient" />
+
+            <CardHeader className="text-center space-y-4 pb-2 pt-8">
               <motion.div
                 initial={{ scale: 0, rotate: -180 }}
                 animate={{ scale: 1, rotate: 0 }}
-                transition={{ delay: 0.1, type: "spring", stiffness: 200 }}
-                className="mx-auto p-4 rounded-2xl bg-gradient-to-br from-primary to-primary/60 shadow-lg shadow-primary/30 w-fit"
+                transition={{ delay: 0.1, type: 'spring', stiffness: 180 }}
+                className="mx-auto relative"
               >
-                <Shield className="h-10 w-10 text-primary-foreground" />
+                <div className="absolute inset-0 rounded-2xl bg-primary/40 blur-2xl" />
+                <div className="relative p-4 rounded-2xl bg-gradient-to-br from-primary via-primary/80 to-accent shadow-xl shadow-primary/30 w-fit mx-auto">
+                  <ShieldCheck className="h-10 w-10 text-primary-foreground" />
+                </div>
               </motion.div>
-              <div className="space-y-1">
-                <CardTitle className="text-2xl font-bold text-foreground flex items-center justify-center gap-2">
-                  Secure Access
+
+              <div className="space-y-2">
+                <CardTitle className="text-2xl sm:text-3xl font-bold flex items-center justify-center gap-2">
+                  <span className="gradient-text">Secure Access</span>
                   <Sparkles className="h-5 w-5 text-accent animate-pulse" />
                 </CardTitle>
-                <CardDescription className="text-muted-foreground">
-                  Re-enter your admin password to enter
+                <CardDescription className="text-muted-foreground text-sm sm:text-base px-2">
+                  Verify with <span className="text-foreground font-semibold">any admin credentials</span> to enter
                   <br />
                   <span className="text-foreground font-medium">Auth Management</span>
                 </CardDescription>
               </div>
             </CardHeader>
-            <CardContent className="pt-6">
-              <form onSubmit={handleVerifyGate} className="space-y-4">
+
+            <CardContent className="pt-6 px-5 sm:px-6 pb-8">
+              <form onSubmit={handleVerifyGate} className="space-y-5">
+                {/* Admin email */}
                 <div className="space-y-2">
-                  <Label htmlFor="gate-email" className="text-foreground text-xs uppercase tracking-wider">Admin</Label>
-                  <Input
-                    id="gate-email"
-                    value={user?.email || ''}
-                    disabled
-                    className="bg-secondary/30 border-border/50 text-muted-foreground"
-                  />
+                  <Label htmlFor="gate-email" className="text-foreground text-xs uppercase tracking-wider flex items-center gap-1.5">
+                    <Mail className="h-3.5 w-3.5 text-primary" /> Admin ID
+                  </Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                    <Input
+                      id="gate-email"
+                      type="email"
+                      value={gateEmail}
+                      onChange={(e) => setGateEmail(e.target.value)}
+                      placeholder="admin@example.com"
+                      autoComplete="email"
+                      autoFocus
+                      required
+                      className="pl-10 bg-secondary/40 border-border/60 h-12 focus:border-primary/60 focus:ring-2 focus:ring-primary/20 transition-all"
+                      style={{ fontSize: '16px' }}
+                    />
+                  </div>
                 </div>
+
+                {/* Password */}
                 <div className="space-y-2">
-                  <Label htmlFor="gate-password" className="text-foreground text-xs uppercase tracking-wider">Password</Label>
-                  <Input
-                    id="gate-password"
-                    type="password"
-                    value={gatePassword}
-                    onChange={(e) => setGatePassword(e.target.value)}
-                    placeholder="Enter admin password"
-                    autoFocus
-                    required
-                    className="bg-secondary/50 border-border/50 h-12"
-                    style={{ fontSize: '16px' }}
-                  />
+                  <Label htmlFor="gate-password" className="text-foreground text-xs uppercase tracking-wider flex items-center gap-1.5">
+                    <KeyRound className="h-3.5 w-3.5 text-primary" /> Password
+                  </Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                    <Input
+                      id="gate-password"
+                      type={showGatePassword ? 'text' : 'password'}
+                      value={gatePassword}
+                      onChange={(e) => setGatePassword(e.target.value)}
+                      placeholder="••••••••"
+                      autoComplete="current-password"
+                      required
+                      className="pl-10 pr-11 bg-secondary/40 border-border/60 h-12 focus:border-primary/60 focus:ring-2 focus:ring-primary/20 transition-all"
+                      style={{ fontSize: '16px' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowGatePassword((v) => !v)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+                      aria-label={showGatePassword ? 'Hide password' : 'Show password'}
+                      tabIndex={-1}
+                    >
+                      {showGatePassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
-                {gateError && (
-                  <motion.p
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    className="text-sm text-destructive font-medium flex items-center gap-2"
-                  >
-                    <Shield className="h-4 w-4" /> {gateError}
-                  </motion.p>
-                )}
+
+                <AnimatePresence>
+                  {gateError && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6, height: 0 }}
+                      animate={{ opacity: 1, y: 0, height: 'auto' }}
+                      exit={{ opacity: 0, y: -6, height: 0 }}
+                      className="flex items-center gap-2 text-sm text-destructive font-medium bg-destructive/10 border border-destructive/30 rounded-lg px-3 py-2 animate-shake"
+                    >
+                      <Shield className="h-4 w-4 shrink-0" />
+                      <span>{gateError}</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
                 <Button
                   type="submit"
-                  disabled={isVerifyingGate || !gatePassword}
-                  className="w-full h-12 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg shadow-primary/25 font-semibold"
+                  disabled={isVerifyingGate || !gatePassword || !gateEmail}
+                  className="w-full h-12 btn-premium text-primary-foreground shadow-lg shadow-primary/30 font-semibold text-base"
                 >
                   {isVerifyingGate ? (
-                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Verifying...</>
+                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Verifying credentials…</>
                   ) : (
-                    <><Shield className="h-4 w-4 mr-2" /> Unlock Access</>
+                    <><ShieldCheck className="h-4 w-4 mr-2" /> Unlock Access</>
                   )}
                 </Button>
               </form>
-              <p className="text-center text-xs text-muted-foreground mt-6">
-                🔒 Protected by end-to-end credential verification
-              </p>
+
+              <div className="mt-6 pt-5 border-t border-border/40 space-y-2">
+                <p className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1.5">
+                  <Lock className="h-3 w-3" /> Protected by end-to-end credential verification
+                </p>
+                <p className="text-center text-[11px] text-muted-foreground/70">
+                  Only verified admin accounts can proceed
+                </p>
+              </div>
             </CardContent>
           </Card>
         </motion.div>
