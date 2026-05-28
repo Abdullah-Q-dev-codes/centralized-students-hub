@@ -73,6 +73,16 @@ const Index = () => {
     },
   });
 
+  const { data: batches } = useQuery({
+    queryKey: ['batches-dashboard'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('batches').select('*').order('name');
+      if (error) throw error;
+      return data as any[];
+    },
+  });
+
+
   useEffect(() => {
     const fetchStats = async () => {
       try {
@@ -235,12 +245,13 @@ const Index = () => {
               <p className="text-muted-foreground text-sm">Manage and view all enrolled students</p>
             </div>
             <SearchBar value={searchQuery} onChange={setSearchQuery} />
-          </div>
-
           <StudentsGrid
-            title={searchQuery ? "Search Results" : "Recent Students"}
+            title={searchQuery ? "Search Results" : "Batch Directory"}
             students={students || []}
+            batches={(batches as any) || []}
             isLoading={isLoadingStudents}
+          />
+
           />
         </motion.div>
       </div>
