@@ -245,6 +245,8 @@ const Index = () => {
               <p className="text-muted-foreground text-sm">Manage and view all enrolled students</p>
             </div>
             <SearchBar value={searchQuery} onChange={setSearchQuery} />
+          </div>
+
           <StudentsGrid
             title={searchQuery ? "Search Results" : "Batch Directory"}
             students={students || []}
@@ -252,7 +254,6 @@ const Index = () => {
             isLoading={isLoadingStudents}
           />
 
-          />
         </motion.div>
       </div>
     </div>
