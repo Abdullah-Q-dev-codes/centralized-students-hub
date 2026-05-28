@@ -63,5 +63,3 @@ export const StudentCard = ({ student, index = 0 }: StudentCardProps) => {
     </motion.div>
   );
 };
-
-};
