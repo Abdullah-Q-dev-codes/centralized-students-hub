@@ -53,30 +53,30 @@ export const BatchCell = ({ batch, students, index }: BatchCellProps) => {
         before:content-[''] before:absolute before:top-0 before:left-0 before:right-0 before:h-[3px] ${accent.border}`}
     >
       {/* Header */}
-      <div className="p-5 pb-4 flex items-start gap-4 border-b border-border/40">
+      <div className="p-3 sm:p-5 pb-3 sm:pb-4 flex items-start gap-2 sm:gap-4 border-b border-border/40">
         <div
-          className={`h-14 w-14 rounded-2xl ${accent.badge} flex items-center justify-center text-2xl font-bold shadow-lg ring-4 ${accent.ring} shrink-0`}
+          className={`h-10 w-10 sm:h-14 sm:w-14 rounded-xl sm:rounded-2xl ${accent.badge} flex items-center justify-center text-lg sm:text-2xl font-bold shadow-lg ring-2 sm:ring-4 ${accent.ring} shrink-0`}
         >
           {letter}
         </div>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="text-lg font-bold text-foreground truncate">{batch.name}</h3>
+        <div className="min-w-0 flex-1 space-y-1 sm:space-y-1.5">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <h3 className="text-sm sm:text-lg font-bold text-foreground truncate">{batch.name}</h3>
             <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${accent.chip} flex items-center gap-1`}
+              className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-semibold border ${accent.chip} flex items-center gap-1`}
             >
               <Users className="h-3 w-3" />
               {students.length}
             </span>
           </div>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs text-muted-foreground flex-wrap">
             {batch.year != null && (
               <span className="flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
                 Year {batch.year}
               </span>
             )}
-            <span className="flex items-center gap-1">
+            <span className="hidden sm:flex items-center gap-1">
               <GraduationCap className="h-3 w-3" />
               Batch {letter}
             </span>
