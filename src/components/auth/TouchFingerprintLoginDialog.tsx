@@ -106,6 +106,7 @@ export const TouchFingerprintLoginDialog = ({
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your registered email"
               className="h-12 bg-secondary/50 border-border/50 focus:border-primary/50 rounded-xl"
+              style={{ fontSize: '16px' }}
               autoComplete="email"
             />
           </div>
