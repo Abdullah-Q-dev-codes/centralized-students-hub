@@ -102,6 +102,22 @@
   .gradient-text {
     @apply bg-gradient-to-r from-primary via-emerald-400 to-accent bg-clip-text text-transparent;
   }
+
+  .gradient-text-rainbow {
+    background-image: linear-gradient(
+      90deg,
+      hsl(var(--primary)),
+      hsl(var(--gold)),
+      hsl(var(--warning)),
+      hsl(var(--rose)),
+      hsl(var(--accent))
+    );
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: gradient-animation 8s ease infinite;
+  }
   
   .gradient-text-gold {
     @apply bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 bg-clip-text text-transparent;
