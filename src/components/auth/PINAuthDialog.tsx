@@ -161,6 +161,7 @@ export const PINAuthDialog = ({ open, onOpenChange, onSuccess }: PINAuthDialogPr
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email"
                     className="pl-10 h-12 bg-secondary/50 border-border focus:border-primary"
+                    style={{ fontSize: '16px' }}
                     autoFocus
                   />
                 </div>
