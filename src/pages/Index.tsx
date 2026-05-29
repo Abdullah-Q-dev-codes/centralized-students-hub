@@ -161,8 +161,10 @@ const Index = () => {
     <div className="min-h-screen">
       {/* Animated background elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl animate-float" />
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-accent/5 rounded-full blur-3xl animate-float" style={{ animationDelay: '-3s' }} />
+        <div className="absolute -top-10 left-1/4 w-96 h-96 bg-primary/15 rounded-full blur-3xl animate-float" />
+        <div className="absolute top-1/3 right-0 w-80 h-80 bg-accent/15 rounded-full blur-3xl animate-float" style={{ animationDelay: '-3s' }} />
+        <div className="absolute bottom-1/4 left-0 w-72 h-72 bg-warning/15 rounded-full blur-3xl animate-float" style={{ animationDelay: '-6s' }} />
+        <div className="absolute bottom-0 right-1/3 w-72 h-72 bg-[hsl(var(--gold))]/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '-9s' }} />
       </div>
 
       <div className="relative px-6 py-8 space-y-8">
@@ -192,13 +194,13 @@ const Index = () => {
               <h1 className="text-4xl md:text-5xl font-bold">
                 <span className="text-foreground">{getGreeting()}</span>
                 {userName ? (
-                  <span className="gradient-text">, {userName.split(' ')[0]}!</span>
+                  <span className="gradient-text-rainbow">, {userName.split(' ')[0]}!</span>
                 ) : (
-                  <span className="gradient-text">!</span>
+                  <span className="gradient-text-rainbow">!</span>
                 )}
               </h1>
               <p className="text-muted-foreground text-lg flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-primary" />
+                <Sparkles className="h-5 w-5 text-[hsl(var(--gold))]" />
                 {welcomeLine}
               </p>
             </div>
