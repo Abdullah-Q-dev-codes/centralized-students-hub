@@ -45,7 +45,7 @@ export const StudentsGrid = ({ title, students, batches, isLoading }: StudentsGr
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5">
         {isLoading ? (
           Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="glass-card rounded-2xl p-5 h-[400px]">
