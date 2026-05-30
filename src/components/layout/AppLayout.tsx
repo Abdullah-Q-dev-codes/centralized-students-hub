@@ -109,7 +109,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       to={item.path}
                       onClick={() => setIsMobileOpen(false)}
                       className={cn(
-                        "flex items-center gap-4 px-4 py-5 rounded-2xl text-lg font-semibold transition-all duration-200 group relative overflow-hidden",
+                        "flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all duration-200 group relative overflow-hidden",
                         isActive(item.path)
                           ? "bg-gradient-to-r from-primary/20 via-primary/10 to-transparent text-primary shadow-sm"
                           : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
@@ -120,13 +120,13 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       {isActive(item.path) && (
                         <motion.div 
                           layoutId="activeIndicator"
-                          className="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-12 bg-primary rounded-r-full"
+                          className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-7 bg-primary rounded-r-full"
                         />
                       )}
                       
                       <item.icon
                         className={cn(
-                          "h-7 w-7 shrink-0 transition-transform duration-200 group-hover:scale-110",
+                          "h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110",
                           isActive(item.path) && "text-primary"
                         )}
                       />
