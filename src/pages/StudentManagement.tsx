@@ -74,8 +74,8 @@ const StudentManagement = () => {
         >
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <h2 className="text-xl font-bold text-foreground">Academic Performance</h2>
-              <p className="text-muted-foreground text-sm">Track performance across all batches</p>
+              <h2 className="text-xl font-bold text-foreground">Performance by Batch</h2>
+              <p className="text-muted-foreground text-sm">Track academic performance across all batches</p>
             </div>
             <SearchBar value={searchQuery} onChange={setSearchQuery} />
           </div>
