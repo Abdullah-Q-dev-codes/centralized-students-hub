@@ -434,40 +434,67 @@ export type Database = {
       }
       students: {
         Row: {
+          address: string | null
           batch_id: string | null
+          blood_group: string | null
+          class_section: string | null
+          course: string | null
           created_at: string | null
+          date_of_birth: string | null
           email: string
           enrollment_date: string
           full_name: string
+          gender: string | null
           id: string
+          parent_name: string | null
+          parent_phone: string | null
           phone_number: string | null
           roll_number: string
           status: Database["public"]["Enums"]["student_status"]
           updated_at: string | null
+          year_of_study: string | null
         }
         Insert: {
+          address?: string | null
           batch_id?: string | null
+          blood_group?: string | null
+          class_section?: string | null
+          course?: string | null
           created_at?: string | null
+          date_of_birth?: string | null
           email: string
           enrollment_date?: string
           full_name: string
+          gender?: string | null
           id?: string
+          parent_name?: string | null
+          parent_phone?: string | null
           phone_number?: string | null
           roll_number: string
           status?: Database["public"]["Enums"]["student_status"]
           updated_at?: string | null
+          year_of_study?: string | null
         }
         Update: {
+          address?: string | null
           batch_id?: string | null
+          blood_group?: string | null
+          class_section?: string | null
+          course?: string | null
           created_at?: string | null
+          date_of_birth?: string | null
           email?: string
           enrollment_date?: string
           full_name?: string
+          gender?: string | null
           id?: string
+          parent_name?: string | null
+          parent_phone?: string | null
           phone_number?: string | null
           roll_number?: string
           status?: Database["public"]["Enums"]["student_status"]
           updated_at?: string | null
+          year_of_study?: string | null
         }
         Relationships: [
           {
