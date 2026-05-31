@@ -6,17 +6,47 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, Users, UserPlus, Trash2, ChevronRight, Eye, Edit, Mail, Phone } from "lucide-react";
+import {
+  ArrowLeft, Plus, Users, UserPlus, Trash2, ChevronRight, Eye, Edit,
+  Mail, Phone, GraduationCap, MapPin, Droplet, Calendar, User, BookOpen, IdCard,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import type { Batch, Student } from "@/types/database.types";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+
+type NewStudent = {
+  full_name: string;
+  roll_number: string;
+  email: string;
+  phone_number: string;
+  class_section: string;
+  course: string;
+  year_of_study: string;
+  blood_group: string;
+  address: string;
+  date_of_birth: string;
+  gender: string;
+  parent_name: string;
+  parent_phone: string;
+};
+
+const emptyStudent: NewStudent = {
+  full_name: "", roll_number: "", email: "", phone_number: "",
+  class_section: "", course: "", year_of_study: "", blood_group: "",
+  address: "", date_of_birth: "", gender: "", parent_name: "", parent_phone: "",
+};
+
+const ACCENTS = [
+  { grad: "from-primary via-primary/80 to-accent", text: "text-primary", chip: "bg-primary/15 text-primary border-primary/30" },
+  { grad: "from-accent via-accent/80 to-primary", text: "text-accent", chip: "bg-accent/15 text-accent border-accent/30" },
+  { grad: "from-info via-info/80 to-primary", text: "text-info", chip: "bg-info/15 text-info border-info/30" },
+  { grad: "from-warning via-warning/80 to-accent", text: "text-warning", chip: "bg-warning/15 text-warning border-warning/30" },
+];
+
+const accentFor = (s: string) => ACCENTS[(s?.charCodeAt(0) || 0) % ACCENTS.length];
 
 const Batches = () => {
   const navigate = useNavigate();
@@ -30,35 +60,23 @@ const Batches = () => {
   const [editStudent, setEditStudent] = useState<Student | null>(null);
   const [newBatchName, setNewBatchName] = useState("");
   const [newBatchYear, setNewBatchYear] = useState(new Date().getFullYear());
-  const [newStudent, setNewStudent] = useState({
-    full_name: "",
-    roll_number: "",
-    email: "",
-    phone_number: "",
-  });
+  const [newStudent, setNewStudent] = useState<NewStudent>(emptyStudent);
 
-  // Fetch all batches
   const { data: batches, isLoading: isLoadingBatches } = useQuery({
     queryKey: ["batches"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("batches")
-        .select("*")
-        .order("name", { ascending: true });
+      const { data, error } = await supabase.from("batches").select("*").order("name", { ascending: true });
       if (error) throw error;
       return data as Batch[];
     },
   });
 
-  // Fetch students for selected batch
   const { data: batchStudents, isLoading: isLoadingStudents } = useQuery({
     queryKey: ["batch-students", selectedBatch?.id],
     queryFn: async () => {
       if (!selectedBatch) return [];
       const { data, error } = await supabase
-        .from("students")
-        .select("*")
-        .eq("batch_id", selectedBatch.id)
+        .from("students").select("*").eq("batch_id", selectedBatch.id)
         .order("roll_number", { ascending: true });
       if (error) throw error;
       return data as Student[];
@@ -66,12 +84,9 @@ const Batches = () => {
     enabled: !!selectedBatch,
   });
 
-  // Add new batch
   const addBatchMutation = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase
-        .from("batches")
-        .insert({ name: newBatchName, year: newBatchYear });
+      const { error } = await supabase.from("batches").insert({ name: newBatchName, year: newBatchYear });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -80,40 +95,33 @@ const Batches = () => {
       setNewBatchName("");
       toast({ title: "Batch added successfully" });
     },
-    onError: () => {
-      toast({ title: "Failed to add batch", variant: "destructive" });
-    },
+    onError: () => toast({ title: "Failed to add batch", variant: "destructive" }),
   });
 
-  // Add student to batch
   const addStudentMutation = useMutation({
     mutationFn: async () => {
       if (!selectedBatch) return;
-      const { error } = await supabase.from("students").insert({
-        ...newStudent,
-        batch_id: selectedBatch.id,
-      });
+      const payload: any = { batch_id: selectedBatch.id };
+      Object.entries(newStudent).forEach(([k, v]) => { payload[k] = v === "" ? null : v; });
+      payload.full_name = newStudent.full_name;
+      payload.roll_number = newStudent.roll_number;
+      payload.email = newStudent.email;
+      const { error } = await supabase.from("students").insert(payload);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["batch-students", selectedBatch?.id] });
       queryClient.invalidateQueries({ queryKey: ["students"] });
       setIsAddStudentOpen(false);
-      setNewStudent({ full_name: "", roll_number: "", email: "", phone_number: "" });
+      setNewStudent(emptyStudent);
       toast({ title: "Student added to batch" });
     },
-    onError: () => {
-      toast({ title: "Failed to add student", variant: "destructive" });
-    },
+    onError: () => toast({ title: "Failed to add student", variant: "destructive" }),
   });
 
-  // Remove student from batch
   const removeStudentMutation = useMutation({
     mutationFn: async (studentId: string) => {
-      const { error } = await supabase
-        .from("students")
-        .delete()
-        .eq("id", studentId);
+      const { error } = await supabase.from("students").delete().eq("id", studentId);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -122,23 +130,26 @@ const Batches = () => {
       setDeleteStudentId(null);
       toast({ title: "Student removed successfully" });
     },
-    onError: () => {
-      toast({ title: "Failed to remove student", variant: "destructive" });
-    },
+    onError: () => toast({ title: "Failed to remove student", variant: "destructive" }),
   });
 
-  // Update student mutation
   const updateStudentMutation = useMutation({
     mutationFn: async (student: Student) => {
-      const { error } = await supabase
-        .from("students")
-        .update({
-          full_name: student.full_name,
-          roll_number: student.roll_number,
-          email: student.email,
-          phone_number: student.phone_number,
-        })
-        .eq("id", student.id);
+      const { error } = await supabase.from("students").update({
+        full_name: student.full_name,
+        roll_number: student.roll_number,
+        email: student.email,
+        phone_number: student.phone_number || null,
+        class_section: student.class_section || null,
+        course: student.course || null,
+        year_of_study: student.year_of_study || null,
+        blood_group: student.blood_group || null,
+        address: student.address || null,
+        date_of_birth: student.date_of_birth || null,
+        gender: student.gender || null,
+        parent_name: student.parent_name || null,
+        parent_phone: student.parent_phone || null,
+      }).eq("id", student.id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -147,76 +158,69 @@ const Batches = () => {
       setEditStudent(null);
       toast({ title: "Student updated successfully" });
     },
-    onError: () => {
-      toast({ title: "Failed to update student", variant: "destructive" });
-    },
+    onError: () => toast({ title: "Failed to update student", variant: "destructive" }),
   });
 
-  // Generate colors for student cards
-  const getStudentColors = (name: string) => {
-    const colors = [
-      { bg: "bg-primary/20", text: "text-primary", ring: "ring-primary/30" },
-      { bg: "bg-accent/20", text: "text-accent", ring: "ring-accent/30" },
-      { bg: "bg-blue-500/20", text: "text-blue-500", ring: "ring-blue-500/30" },
-      { bg: "bg-amber-500/20", text: "text-amber-500", ring: "ring-amber-500/30" },
-    ];
-    const colorIndex = name.charCodeAt(0) % colors.length;
-    return colors[colorIndex];
-  };
-
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container px-4 py-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
+    <div className="min-h-screen bg-background relative">
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl animate-float" />
+        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-accent/5 rounded-full blur-3xl animate-float" style={{ animationDelay: '-3s' }} />
+      </div>
+
+      <div className="container px-4 py-8 relative">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           <div className="flex items-center gap-4 mb-8">
-            <Button variant="ghost" onClick={() => selectedBatch ? setSelectedBatch(null) : navigate("/")}>
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              {selectedBatch ? "Back to Batches" : "Back to Dashboard"}
+            <Button variant="outline" size="icon" onClick={() => selectedBatch ? setSelectedBatch(null) : navigate("/")}>
+              <ArrowLeft className="h-4 w-4" />
             </Button>
-            <h1 className="text-3xl font-semibold text-foreground">
-              {selectedBatch ? `${selectedBatch.name} (${selectedBatch.year})` : "Batches"}
-            </h1>
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <GraduationCap className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold gradient-text">
+                  {selectedBatch ? `${selectedBatch.name}` : "Batches"}
+                </h1>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  {selectedBatch ? `Year ${selectedBatch.year} · ${batchStudents?.length || 0} students` : "Manage your batches and students"}
+                </p>
+              </div>
+            </div>
           </div>
 
           {!selectedBatch ? (
-            // Batch List View
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {isLoadingBatches ? (
                 <p className="text-muted-foreground">Loading batches...</p>
               ) : (
                 <>
-                  {batches?.map((batch) => (
-                    <motion.div
-                      key={batch.id}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      <Card
-                        className="cursor-pointer hover:border-primary/30 transition-all duration-300 group relative overflow-hidden"
-                        onClick={() => setSelectedBatch(batch)}
-                      >
-                        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-accent/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative">
-                          <CardTitle className="text-lg font-semibold group-hover:text-primary transition-colors">{batch.name}</CardTitle>
-                          <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center ring-2 ring-primary/20">
-                            <Users className="h-5 w-5 text-primary" />
-                          </div>
-                        </CardHeader>
-                        <CardContent className="relative">
-                          <div className="flex items-center justify-between">
-                            <p className="text-sm text-muted-foreground">Year: {batch.year}</p>
-                            <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all duration-200" />
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </motion.div>
-                  ))}
+                  {batches?.map((batch) => {
+                    const a = accentFor(batch.name);
+                    return (
+                      <motion.div key={batch.id} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                        <Card
+                          className="cursor-pointer hover:border-primary/30 transition-all duration-300 group relative overflow-hidden glass-card"
+                          onClick={() => setSelectedBatch(batch)}
+                        >
+                          <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${a.grad}`} />
+                          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-lg font-semibold group-hover:text-primary transition-colors">{batch.name}</CardTitle>
+                            <div className={`h-10 w-10 rounded-xl bg-gradient-to-br ${a.grad} flex items-center justify-center text-white font-bold shadow-lg`}>
+                              {batch.name.charAt(0).toUpperCase()}
+                            </div>
+                          </CardHeader>
+                          <CardContent>
+                            <div className="flex items-center justify-between">
+                              <p className="text-sm text-muted-foreground">Year: {batch.year}</p>
+                              <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </motion.div>
+                    );
+                  })}
 
-                  {/* Add Batch Card */}
                   <Dialog open={isAddBatchOpen} onOpenChange={setIsAddBatchOpen}>
                     <DialogTrigger asChild>
                       <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
@@ -233,31 +237,17 @@ const Batches = () => {
                       </motion.div>
                     </DialogTrigger>
                     <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Add New Batch</DialogTitle>
-                      </DialogHeader>
+                      <DialogHeader><DialogTitle>Add New Batch</DialogTitle></DialogHeader>
                       <div className="space-y-4">
                         <div>
                           <Label>Batch Name</Label>
-                          <Input
-                            value={newBatchName}
-                            onChange={(e) => setNewBatchName(e.target.value)}
-                            placeholder="e.g., MCA-D"
-                          />
+                          <Input value={newBatchName} onChange={(e) => setNewBatchName(e.target.value)} placeholder="e.g., MCA-D" />
                         </div>
                         <div>
                           <Label>Year</Label>
-                          <Input
-                            type="number"
-                            value={newBatchYear}
-                            onChange={(e) => setNewBatchYear(parseInt(e.target.value))}
-                          />
+                          <Input type="number" value={newBatchYear} onChange={(e) => setNewBatchYear(parseInt(e.target.value))} />
                         </div>
-                        <Button
-                          onClick={() => addBatchMutation.mutate()}
-                          disabled={!newBatchName || addBatchMutation.isPending}
-                          className="w-full"
-                        >
+                        <Button onClick={() => addBatchMutation.mutate()} disabled={!newBatchName || addBatchMutation.isPending} className="w-full">
                           Add Batch
                         </Button>
                       </div>
@@ -267,142 +257,89 @@ const Batches = () => {
               )}
             </div>
           ) : (
-            // Batch Detail View with enhanced student cards
+            // Batch Detail View - student card grid (directory-style)
             <div className="space-y-6">
-              <div className="flex justify-between items-center">
+              <div className="flex justify-between items-center flex-wrap gap-3">
                 <div>
-                  <h2 className="text-xl font-medium">Students</h2>
+                  <h2 className="text-xl font-bold text-foreground">Student Directory</h2>
                   <p className="text-sm text-muted-foreground">
-                    {batchStudents?.length || 0} student{batchStudents?.length !== 1 ? 's' : ''} in this batch
+                    {batchStudents?.length || 0} student{batchStudents?.length !== 1 ? 's' : ''} enrolled
                   </p>
                 </div>
-                <Dialog open={isAddStudentOpen} onOpenChange={setIsAddStudentOpen}>
-                  <DialogTrigger asChild>
-                    <Button>
-                      <UserPlus className="h-4 w-4 mr-2" />
-                      Add Student
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Add Student to {selectedBatch.name}</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4">
-                      <div>
-                        <Label>Full Name</Label>
-                        <Input
-                          value={newStudent.full_name}
-                          onChange={(e) => setNewStudent({ ...newStudent, full_name: e.target.value })}
-                          placeholder="Enter full name"
-                        />
-                      </div>
-                      <div>
-                        <Label>Roll Number</Label>
-                        <Input
-                          value={newStudent.roll_number}
-                          onChange={(e) => setNewStudent({ ...newStudent, roll_number: e.target.value })}
-                          placeholder="Enter roll number"
-                        />
-                      </div>
-                      <div>
-                        <Label>Email</Label>
-                        <Input
-                          type="email"
-                          value={newStudent.email}
-                          onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
-                          placeholder="Enter email"
-                        />
-                      </div>
-                      <div>
-                        <Label>Phone Number (Optional)</Label>
-                        <Input
-                          value={newStudent.phone_number}
-                          onChange={(e) => setNewStudent({ ...newStudent, phone_number: e.target.value })}
-                          placeholder="Enter phone number"
-                        />
-                      </div>
-                      <Button
-                        onClick={() => addStudentMutation.mutate()}
-                        disabled={!newStudent.full_name || !newStudent.roll_number || !newStudent.email || addStudentMutation.isPending}
-                        className="w-full"
-                      >
-                        Add Student
-                      </Button>
-                    </div>
-                  </DialogContent>
-                </Dialog>
+                <Button onClick={() => setIsAddStudentOpen(true)} className="bg-gradient-to-r from-primary to-accent hover:opacity-90">
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Add Student
+                </Button>
               </div>
 
               {isLoadingStudents ? (
-                <div className="flex items-center justify-center py-12">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className="glass-card rounded-2xl p-5 h-44 shimmer" />
+                  ))}
                 </div>
               ) : batchStudents && batchStudents.length > 0 ? (
-                <div className="grid gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {batchStudents.map((student, index) => {
-                    const color = getStudentColors(student.full_name);
+                    const a = accentFor(student.full_name);
                     return (
                       <motion.div
                         key={student.id}
-                        initial={{ opacity: 0, y: 20 }}
+                        initial={{ opacity: 0, y: 16 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.4, delay: index * 0.05 }}
-                        className="group relative p-4 bg-card rounded-xl border border-border hover:border-primary/30 transition-all duration-300"
+                        transition={{ duration: 0.3, delay: index * 0.04 }}
+                        className="group glass-card rounded-2xl overflow-hidden hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 relative"
                       >
-                        <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-primary/5 to-accent/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                        
-                        <div className="relative flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3 flex-1">
-                            <div className={`h-11 w-11 rounded-xl ${color.bg} flex items-center justify-center ring-2 ${color.ring} transition-transform duration-300 group-hover:scale-105`}>
-                              <span className={`text-lg font-bold ${color.text}`}>
-                                {student.full_name.charAt(0).toUpperCase()}
-                              </span>
+                        <div className={`h-2 bg-gradient-to-r ${a.grad}`} />
+                        <div className="p-4 space-y-3">
+                          <div className="flex items-start gap-3">
+                            <div className={`h-14 w-14 rounded-2xl bg-gradient-to-br ${a.grad} flex items-center justify-center text-white text-xl font-bold shadow-lg shrink-0`}>
+                              {student.full_name.charAt(0).toUpperCase()}
                             </div>
-                            <div className="space-y-0.5 flex-1">
-                              <p className="font-semibold text-foreground group-hover:text-primary transition-colors duration-200">
+                            <div className="min-w-0 flex-1">
+                              <p className="font-bold text-foreground truncate group-hover:text-primary transition-colors">
                                 {student.full_name}
                               </p>
-                              <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                                <span className="flex items-center gap-1.5">
-                                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                                  {student.roll_number}
-                                </span>
-                                <span className="hidden sm:inline">•</span>
-                                <span className="hidden sm:inline truncate">{student.email}</span>
-                              </div>
+                              <p className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                                <IdCard className="h-3 w-3" /> {student.roll_number}
+                              </p>
                             </div>
                           </div>
-                          
-                          <div className="flex items-center gap-1">
-                            {/* View Button */}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground hover:text-primary hover:bg-primary/10"
-                              onClick={() => setViewStudent(student)}
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                            
-                            {/* Edit Button */}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground hover:text-blue-500 hover:bg-blue-500/10"
-                              onClick={() => setEditStudent(student)}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            
-                            {/* Delete Button */}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                              onClick={() => setDeleteStudentId(student.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+
+                          <div className="flex flex-wrap gap-1.5">
+                            {student.course && (
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${a.chip}`}>
+                                {student.course}
+                              </span>
+                            )}
+                            {student.class_section && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-muted/40 text-muted-foreground border-border">
+                                Section {student.class_section}
+                              </span>
+                            )}
+                            {student.year_of_study && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-muted/40 text-muted-foreground border-border">
+                                {student.year_of_study}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-between pt-2 border-t border-border/40">
+                            <span className="text-[11px] text-muted-foreground truncate flex items-center gap-1">
+                              <Mail className="h-3 w-3" />
+                              <span className="truncate max-w-[120px]">{student.email}</span>
+                            </span>
+                            <div className="flex items-center gap-0.5">
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10" onClick={() => setViewStudent(student)}>
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-info hover:bg-info/10" onClick={() => setEditStudent(student)}>
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10" onClick={() => setDeleteStudentId(student.id)}>
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
                           </div>
                         </div>
                       </motion.div>
@@ -429,108 +366,73 @@ const Batches = () => {
         </motion.div>
       </div>
 
-      {/* View Student Dialog */}
-      <Dialog open={!!viewStudent} onOpenChange={(open) => !open && setViewStudent(null)}>
-        <DialogContent className="max-w-md">
+      {/* Add Student Dialog */}
+      <Dialog open={isAddStudentOpen} onOpenChange={setIsAddStudentOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-3">
-              <div className={`h-10 w-10 rounded-xl ${viewStudent ? getStudentColors(viewStudent.full_name).bg : ''} flex items-center justify-center`}>
-                <span className={`text-lg font-bold ${viewStudent ? getStudentColors(viewStudent.full_name).text : ''}`}>
-                  {viewStudent?.full_name.charAt(0).toUpperCase()}
-                </span>
-              </div>
-              Student Details
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="h-5 w-5 text-primary" />
+              Add Student to {selectedBatch?.name}
             </DialogTitle>
+            <DialogDescription>Fill in the student's personal and academic details</DialogDescription>
           </DialogHeader>
-          {viewStudent && (
-            <div className="space-y-4 py-4">
-              <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Full Name</Label>
-                <p className="font-medium text-foreground">{viewStudent.full_name}</p>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Roll Number</Label>
-                <p className="font-medium text-foreground">{viewStudent.roll_number}</p>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Mail className="h-3 w-3" /> Email
-                </Label>
-                <p className="font-medium text-foreground">{viewStudent.email}</p>
-              </div>
-              {viewStudent.phone_number && (
-                <div className="space-y-1">
-                  <Label className="text-xs text-muted-foreground flex items-center gap-1">
-                    <Phone className="h-3 w-3" /> Phone Number
-                  </Label>
-                  <p className="font-medium text-foreground">{viewStudent.phone_number}</p>
-                </div>
-              )}
-              <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Status</Label>
-                <p className="font-medium text-foreground capitalize">{viewStudent.status}</p>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Enrollment Date</Label>
-                <p className="font-medium text-foreground">{new Date(viewStudent.enrollment_date).toLocaleDateString()}</p>
-              </div>
-            </div>
-          )}
+          <StudentForm value={newStudent} onChange={setNewStudent} />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setViewStudent(null)}>Close</Button>
-            <Button onClick={() => { setEditStudent(viewStudent); setViewStudent(null); }}>
-              <Edit className="h-4 w-4 mr-2" />
-              Edit
+            <Button variant="outline" onClick={() => setIsAddStudentOpen(false)}>Cancel</Button>
+            <Button
+              onClick={() => addStudentMutation.mutate()}
+              disabled={!newStudent.full_name || !newStudent.roll_number || !newStudent.email || addStudentMutation.isPending}
+              className="bg-gradient-to-r from-primary to-accent"
+            >
+              {addStudentMutation.isPending ? "Adding..." : "Add Student"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
+      {/* View Student – ID Card style */}
+      <Dialog open={!!viewStudent} onOpenChange={(open) => !open && setViewStudent(null)}>
+        <DialogContent className="max-w-md p-0 overflow-hidden bg-transparent border-0 shadow-none">
+          {viewStudent && <IDCard student={viewStudent} batch={selectedBatch} onEdit={() => { setEditStudent(viewStudent); setViewStudent(null); }} onClose={() => setViewStudent(null)} />}
+        </DialogContent>
+      </Dialog>
+
       {/* Edit Student Dialog */}
       <Dialog open={!!editStudent} onOpenChange={(open) => !open && setEditStudent(null)}>
-        <DialogContent>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Edit Student</DialogTitle>
-            <DialogDescription>Update student information</DialogDescription>
+            <DialogTitle className="flex items-center gap-2">
+              <Edit className="h-5 w-5 text-info" />
+              Edit Student
+            </DialogTitle>
+            <DialogDescription>Update student information and details</DialogDescription>
           </DialogHeader>
           {editStudent && (
-            <div className="space-y-4">
-              <div>
-                <Label>Full Name</Label>
-                <Input
-                  value={editStudent.full_name}
-                  onChange={(e) => setEditStudent({ ...editStudent, full_name: e.target.value })}
-                />
-              </div>
-              <div>
-                <Label>Roll Number</Label>
-                <Input
-                  value={editStudent.roll_number}
-                  onChange={(e) => setEditStudent({ ...editStudent, roll_number: e.target.value })}
-                />
-              </div>
-              <div>
-                <Label>Email</Label>
-                <Input
-                  type="email"
-                  value={editStudent.email}
-                  onChange={(e) => setEditStudent({ ...editStudent, email: e.target.value })}
-                />
-              </div>
-              <div>
-                <Label>Phone Number</Label>
-                <Input
-                  value={editStudent.phone_number || ''}
-                  onChange={(e) => setEditStudent({ ...editStudent, phone_number: e.target.value })}
-                />
-              </div>
-            </div>
+            <StudentForm
+              value={{
+                full_name: editStudent.full_name || "",
+                roll_number: editStudent.roll_number || "",
+                email: editStudent.email || "",
+                phone_number: editStudent.phone_number || "",
+                class_section: editStudent.class_section || "",
+                course: editStudent.course || "",
+                year_of_study: editStudent.year_of_study || "",
+                blood_group: editStudent.blood_group || "",
+                address: editStudent.address || "",
+                date_of_birth: editStudent.date_of_birth || "",
+                gender: editStudent.gender || "",
+                parent_name: editStudent.parent_name || "",
+                parent_phone: editStudent.parent_phone || "",
+              }}
+              onChange={(v) => setEditStudent({ ...editStudent, ...v })}
+            />
           )}
-          <DialogFooter className="gap-2">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setEditStudent(null)}>Cancel</Button>
-            <Button 
+            <Button
               onClick={() => editStudent && updateStudentMutation.mutate(editStudent)}
               disabled={updateStudentMutation.isPending}
+              className="bg-gradient-to-r from-primary to-accent"
             >
               {updateStudentMutation.isPending ? "Saving..." : "Save Changes"}
             </Button>
@@ -538,24 +440,16 @@ const Batches = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Student Dialog */}
+      {/* Delete Confirm */}
       <Dialog open={!!deleteStudentId} onOpenChange={(open) => !open && setDeleteStudentId(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Remove Student</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to remove this student? This action cannot be undone.
-            </DialogDescription>
+            <DialogDescription>Are you sure? This action cannot be undone.</DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setDeleteStudentId(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => deleteStudentId && removeStudentMutation.mutate(deleteStudentId)}
-              disabled={removeStudentMutation.isPending}
-            >
+            <Button variant="outline" onClick={() => setDeleteStudentId(null)}>Cancel</Button>
+            <Button variant="destructive" onClick={() => deleteStudentId && removeStudentMutation.mutate(deleteStudentId)} disabled={removeStudentMutation.isPending}>
               {removeStudentMutation.isPending ? "Removing..." : "Remove Student"}
             </Button>
           </DialogFooter>
@@ -564,5 +458,214 @@ const Batches = () => {
     </div>
   );
 };
+
+/* ---------- Reusable Student Form ---------- */
+const StudentForm = ({ value, onChange }: { value: NewStudent; onChange: (v: NewStudent) => void }) => {
+  const set = (k: keyof NewStudent, v: string) => onChange({ ...value, [k]: v });
+  return (
+    <div className="space-y-5 py-2">
+      <Section title="Personal Information" icon={<User className="h-4 w-4" />}>
+        <Field label="Full Name *">
+          <Input value={value.full_name} onChange={(e) => set("full_name", e.target.value)} placeholder="Enter full name" />
+        </Field>
+        <Field label="Date of Birth">
+          <Input type="date" value={value.date_of_birth} onChange={(e) => set("date_of_birth", e.target.value)} />
+        </Field>
+        <Field label="Gender">
+          <Select value={value.gender} onValueChange={(v) => set("gender", v)}>
+            <SelectTrigger><SelectValue placeholder="Select gender" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Male">Male</SelectItem>
+              <SelectItem value="Female">Female</SelectItem>
+              <SelectItem value="Other">Other</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Blood Group">
+          <Select value={value.blood_group} onValueChange={(v) => set("blood_group", v)}>
+            <SelectTrigger><SelectValue placeholder="Select blood group" /></SelectTrigger>
+            <SelectContent>
+              {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((g) => (
+                <SelectItem key={g} value={g}>{g}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      </Section>
+
+      <Section title="Academic Information" icon={<BookOpen className="h-4 w-4" />}>
+        <Field label="Roll Number *">
+          <Input value={value.roll_number} onChange={(e) => set("roll_number", e.target.value)} placeholder="e.g., 22MCA001" />
+        </Field>
+        <Field label="Course">
+          <Select value={value.course} onValueChange={(v) => set("course", v)}>
+            <SelectTrigger><SelectValue placeholder="Select course" /></SelectTrigger>
+            <SelectContent>
+              {["MCA", "BCA", "MBA", "BBA", "B.Tech", "M.Tech", "B.Sc", "M.Sc", "B.Com", "M.Com"].map((c) => (
+                <SelectItem key={c} value={c}>{c}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Class / Section">
+          <Select value={value.class_section} onValueChange={(v) => set("class_section", v)}>
+            <SelectTrigger><SelectValue placeholder="Select section" /></SelectTrigger>
+            <SelectContent>
+              {["A", "B", "C", "D", "E"].map((s) => (
+                <SelectItem key={s} value={s}>Section {s}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Year of Study">
+          <Select value={value.year_of_study} onValueChange={(v) => set("year_of_study", v)}>
+            <SelectTrigger><SelectValue placeholder="Select year" /></SelectTrigger>
+            <SelectContent>
+              {["1st Year", "2nd Year", "3rd Year", "4th Year"].map((y) => (
+                <SelectItem key={y} value={y}>{y}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      </Section>
+
+      <Section title="Contact Information" icon={<Phone className="h-4 w-4" />}>
+        <Field label="Email *">
+          <Input type="email" value={value.email} onChange={(e) => set("email", e.target.value)} placeholder="student@example.com" />
+        </Field>
+        <Field label="Phone Number">
+          <Input type="tel" value={value.phone_number} onChange={(e) => set("phone_number", e.target.value)} placeholder="+91 XXXXXXXXXX" />
+        </Field>
+        <Field label="Parent / Guardian Name">
+          <Input value={value.parent_name} onChange={(e) => set("parent_name", e.target.value)} placeholder="Enter parent's name" />
+        </Field>
+        <Field label="Parent / Guardian Phone">
+          <Input type="tel" value={value.parent_phone} onChange={(e) => set("parent_phone", e.target.value)} placeholder="+91 XXXXXXXXXX" />
+        </Field>
+        <Field label="Address" full>
+          <Textarea rows={2} value={value.address} onChange={(e) => set("address", e.target.value)} placeholder="Enter full address" />
+        </Field>
+      </Section>
+    </div>
+  );
+};
+
+const Section = ({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) => (
+  <div className="space-y-3">
+    <div className="flex items-center gap-2 text-sm font-semibold text-primary">
+      <span className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center">{icon}</span>
+      {title}
+    </div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{children}</div>
+  </div>
+);
+
+const Field = ({ label, full, children }: { label: string; full?: boolean; children: React.ReactNode }) => (
+  <div className={`space-y-1.5 ${full ? "sm:col-span-2" : ""}`}>
+    <Label className="text-xs font-medium">{label}</Label>
+    {children}
+  </div>
+);
+
+/* ---------- ID Card View ---------- */
+const IDCard = ({ student, batch, onEdit, onClose }: { student: Student; batch: Batch | null; onEdit: () => void; onClose: () => void }) => {
+  const a = accentFor(student.full_name);
+  return (
+    <motion.div
+      initial={{ scale: 0.9, opacity: 0, rotateY: -10 }}
+      animate={{ scale: 1, opacity: 1, rotateY: 0 }}
+      transition={{ duration: 0.4 }}
+      className="relative rounded-3xl overflow-hidden shadow-2xl bg-card border border-border/40"
+    >
+      {/* Header band */}
+      <div className={`relative bg-gradient-to-br ${a.grad} p-5 text-white overflow-hidden`}>
+        <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl" />
+        <div className="absolute -bottom-12 -left-8 w-32 h-32 bg-white/10 rounded-full blur-2xl" />
+        <div className="relative flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="h-8 w-8 rounded-lg bg-white/20 backdrop-blur flex items-center justify-center">
+              <GraduationCap className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-widest opacity-80">EduTrack</p>
+              <p className="text-xs font-semibold">Student Identity Card</p>
+            </div>
+          </div>
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 backdrop-blur uppercase tracking-wider">
+            {student.status}
+          </span>
+        </div>
+      </div>
+
+      {/* Avatar */}
+      <div className="relative px-6 -mt-10 flex items-end gap-4">
+        <div className={`h-24 w-24 rounded-2xl bg-gradient-to-br ${a.grad} ring-4 ring-card flex items-center justify-center text-white text-4xl font-black shadow-xl`}>
+          {student.full_name.charAt(0).toUpperCase()}
+        </div>
+        <div className="pb-2 min-w-0">
+          <p className="font-bold text-lg text-foreground truncate">{student.full_name}</p>
+          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+            <IdCard className="h-3 w-3" /> {student.roll_number}
+          </p>
+        </div>
+      </div>
+
+      {/* Tags */}
+      <div className="px-6 pt-4 flex flex-wrap gap-1.5">
+        {batch && (
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${a.chip}`}>{batch.name}</span>
+        )}
+        {student.course && (
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-primary/10 text-primary border-primary/30">{student.course}</span>
+        )}
+        {student.class_section && (
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-accent/10 text-accent border-accent/30">Section {student.class_section}</span>
+        )}
+        {student.year_of_study && (
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-info/10 text-info border-info/30">{student.year_of_study}</span>
+        )}
+      </div>
+
+      {/* Details grid */}
+      <div className="px-6 py-5 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+        <Info icon={<Mail className="h-3.5 w-3.5" />} label="Email" value={student.email} />
+        <Info icon={<Phone className="h-3.5 w-3.5" />} label="Phone" value={student.phone_number} />
+        <Info icon={<Droplet className="h-3.5 w-3.5" />} label="Blood Group" value={student.blood_group} accent />
+        <Info icon={<Calendar className="h-3.5 w-3.5" />} label="Date of Birth" value={student.date_of_birth ? new Date(student.date_of_birth).toLocaleDateString() : null} />
+        <Info icon={<User className="h-3.5 w-3.5" />} label="Gender" value={student.gender} />
+        <Info icon={<Calendar className="h-3.5 w-3.5" />} label="Enrolled" value={new Date(student.enrollment_date).toLocaleDateString()} />
+        <Info icon={<User className="h-3.5 w-3.5" />} label="Parent / Guardian" value={student.parent_name} />
+        <Info icon={<Phone className="h-3.5 w-3.5" />} label="Parent Phone" value={student.parent_phone} />
+        {student.address && (
+          <div className="col-span-2">
+            <Info icon={<MapPin className="h-3.5 w-3.5" />} label="Address" value={student.address} />
+          </div>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="px-6 pb-5 pt-2 flex items-center justify-between border-t border-border/40 bg-muted/20">
+        <p className="text-[10px] text-muted-foreground tracking-widest uppercase">Authorised · Non-Transferable</p>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={onClose}>Close</Button>
+          <Button size="sm" onClick={onEdit} className="bg-gradient-to-r from-primary to-accent">
+            <Edit className="h-3.5 w-3.5 mr-1.5" /> Edit
+          </Button>
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
+const Info = ({ icon, label, value, accent }: { icon: React.ReactNode; label: string; value?: string | null; accent?: boolean }) => (
+  <div className="space-y-0.5 min-w-0">
+    <p className="text-[10px] uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+      {icon} {label}
+    </p>
+    <p className={`text-sm font-semibold truncate ${accent ? "text-destructive" : "text-foreground"}`}>
+      {value || <span className="text-muted-foreground/60 font-normal">—</span>}
+    </p>
+  </div>
+);
 
 export default Batches;
