@@ -1059,6 +1059,10 @@ const AuthManagement = () => {
               </div>
             )}
           </TabsContent>
+
+          <TabsContent value="settings" className="space-y-6">
+            <AccessSettingsCard />
+          </TabsContent>
         </Tabs>
       </div>
 
