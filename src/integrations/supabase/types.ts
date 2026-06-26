@@ -568,6 +568,35 @@ export type Database = {
         }
         Relationships: []
       }
+      teacher_batches: {
+        Row: {
+          batch_id: string
+          created_at: string
+          id: string
+          teacher_id: string
+        }
+        Insert: {
+          batch_id: string
+          created_at?: string
+          id?: string
+          teacher_id: string
+        }
+        Update: {
+          batch_id?: string
+          created_at?: string
+          id?: string
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teacher_batches_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "batches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       test_results: {
         Row: {
           created_at: string | null
