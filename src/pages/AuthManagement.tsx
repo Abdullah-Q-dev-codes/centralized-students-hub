@@ -209,6 +209,7 @@ const AuthManagement = () => {
         let uiRole: UIRole = 'user';
         if (role.role === 'admin') uiRole = 'admin';
         else if (role.role === 'teacher') uiRole = 'teacher';
+        else if (role.role === 'student') uiRole = 'student';
         else uiRole = 'user';
 
         userMap.set(role.user_id, {
