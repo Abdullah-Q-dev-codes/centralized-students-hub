@@ -26,6 +26,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTouchFingerprint, FingerprintCredential } from "@/hooks/useTouchFingerprint";
 import { supabase } from "@/integrations/supabase/client";
 import { TouchFingerprintRegisterDialog } from "@/components/auth/TouchFingerprintRegisterDialog";
+import { AccessSettingsCard } from "@/components/auth/AccessSettingsCard";
 import { z } from "zod";
 
 
