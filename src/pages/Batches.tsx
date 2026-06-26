@@ -190,51 +190,75 @@ const Batches = () => {
           </div>
 
           {!selectedBatch ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5">
               {isLoadingBatches ? (
-                <p className="text-muted-foreground">Loading batches...</p>
+                Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="glass-card rounded-2xl aspect-square sm:aspect-[5/4] shimmer" />
+                ))
               ) : (
                 <>
-                  {batches?.map((batch) => {
-                    const a = accentFor(batch.name);
+                  {batches?.map((batch, index) => {
+                    const a = ACCENTS[index % ACCENTS.length];
+                    const letter = batch.name?.charAt(0).toUpperCase() || "?";
+                    const watermark = batch.name?.toUpperCase() || "MCA";
                     return (
-                      <motion.div key={batch.id} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                        <Card
-                          className="cursor-pointer hover:border-primary/30 transition-all duration-300 group relative overflow-hidden glass-card"
-                          onClick={() => setSelectedBatch(batch)}
+                      <motion.button
+                        key={batch.id}
+                        initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ duration: 0.35, delay: index * 0.06 }}
+                        whileHover={{ y: -4 }}
+                        whileTap={{ scale: 0.97 }}
+                        onClick={() => setSelectedBatch(batch)}
+                        className="group relative overflow-hidden rounded-2xl aspect-square sm:aspect-[5/4] p-4 sm:p-6 text-left glass-card border border-border/40 transition-all duration-300 hover:shadow-2xl"
+                      >
+                        <div className={`absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r ${a.grad}`} />
+                        <span
+                          aria-hidden
+                          className="absolute -bottom-4 -right-2 text-[3.5rem] sm:text-[5.5rem] font-black leading-none tracking-tighter text-foreground/[0.05] select-none pointer-events-none"
                         >
-                          <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${a.grad}`} />
-                          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-lg font-semibold group-hover:text-primary transition-colors">{batch.name}</CardTitle>
-                            <div className={`h-10 w-10 rounded-xl bg-gradient-to-br ${a.grad} flex items-center justify-center text-white font-bold shadow-lg`}>
-                              {batch.name.charAt(0).toUpperCase()}
+                          {watermark}
+                        </span>
+                        <div className="relative h-full flex flex-col justify-between">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className={`h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-gradient-to-br ${a.grad} flex items-center justify-center text-xl sm:text-2xl font-extrabold text-white shadow-lg`}>
+                              {letter}
                             </div>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="flex items-center justify-between">
-                              <p className="text-sm text-muted-foreground">Year: {batch.year}</p>
-                              <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                            <ChevronRight className="h-4 w-4 text-foreground/40 group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                          </div>
+                          <div className="space-y-1.5 sm:space-y-2 mt-3">
+                            <h3 className="text-sm sm:text-lg font-bold text-foreground truncate group-hover:gradient-text transition-colors">
+                              {batch.name}
+                            </h3>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold border ${a.chip} flex items-center gap-1`}>
+                                <Calendar className="h-3 w-3" /> Year {batch.year}
+                              </span>
                             </div>
-                          </CardContent>
-                        </Card>
-                      </motion.div>
+                            <div className="flex items-center justify-between pt-1.5 border-t border-border/30">
+                              <span className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wider font-semibold">
+                                Manage
+                              </span>
+                              <Users className="h-3.5 w-3.5 text-foreground/60" />
+                            </div>
+                          </div>
+                        </div>
+                      </motion.button>
                     );
                   })}
 
                   <Dialog open={isAddBatchOpen} onOpenChange={setIsAddBatchOpen}>
                     <DialogTrigger asChild>
-                      <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                        <Card className="cursor-pointer hover:border-primary/30 transition-all duration-300 border-dashed group">
-                          <CardHeader className="flex flex-row items-center justify-center space-y-0 h-full min-h-[140px]">
-                            <div className="flex flex-col items-center gap-2 text-muted-foreground group-hover:text-primary transition-colors">
-                              <div className="h-12 w-12 rounded-xl bg-muted/50 group-hover:bg-primary/10 flex items-center justify-center transition-colors">
-                                <Plus className="h-6 w-6" />
-                              </div>
-                              <span className="font-medium">Add New Batch</span>
-                            </div>
-                          </CardHeader>
-                        </Card>
-                      </motion.div>
+                      <motion.button
+                        whileHover={{ y: -4 }}
+                        whileTap={{ scale: 0.97 }}
+                        className="group relative overflow-hidden rounded-2xl aspect-square sm:aspect-[5/4] p-4 sm:p-6 glass-card border-2 border-dashed border-border/60 hover:border-primary/50 transition-all duration-300 flex flex-col items-center justify-center gap-3 text-muted-foreground hover:text-primary"
+                      >
+                        <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-muted/40 group-hover:bg-primary/10 flex items-center justify-center transition-colors">
+                          <Plus className="h-6 w-6" />
+                        </div>
+                        <span className="font-semibold text-sm sm:text-base">Add New Batch</span>
+                      </motion.button>
                     </DialogTrigger>
                     <DialogContent>
                       <DialogHeader><DialogTitle>Add New Batch</DialogTitle></DialogHeader>
