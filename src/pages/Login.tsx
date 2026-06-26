@@ -52,9 +52,20 @@ const Login = () => {
       if (error) {
         toast({ title: "Login Failed", description: error.message || "Invalid credentials.", variant: "destructive" });
       } else {
-        // Log login activity
+        // Enforce access toggle: if students_login_enabled is OFF, only admins may log in
         const { data: { user: loggedUser } } = await supabase.auth.getUser();
         if (loggedUser) {
+          const [{ data: settings }, { data: roleRow }] = await Promise.all([
+            supabase.from('app_settings').select('students_login_enabled').eq('id', true).maybeSingle(),
+            supabase.from('user_roles').select('role').eq('user_id', loggedUser.id).maybeSingle(),
+          ]);
+          const isAdmin = roleRow?.role === 'admin';
+          if (settings && settings.students_login_enabled === false && !isAdmin) {
+            await supabase.auth.signOut();
+            toast({ title: "Access Denied", description: "Student access has been disabled by the administrator.", variant: "destructive" });
+            setIsLoading(false);
+            return;
+          }
           await supabase.from('activity_logs').insert({
             user_id: loggedUser.id,
             user_email: loggedUser.email || email,

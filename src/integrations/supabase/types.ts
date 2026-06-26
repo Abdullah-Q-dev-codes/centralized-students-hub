@@ -47,6 +47,24 @@ export type Database = {
         }
         Relationships: []
       }
+      app_settings: {
+        Row: {
+          id: boolean
+          students_login_enabled: boolean
+          updated_at: string
+        }
+        Insert: {
+          id?: boolean
+          students_login_enabled?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          students_login_enabled?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       attendance: {
         Row: {
           created_at: string | null

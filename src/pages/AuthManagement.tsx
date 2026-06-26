@@ -26,6 +26,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTouchFingerprint, FingerprintCredential } from "@/hooks/useTouchFingerprint";
 import { supabase } from "@/integrations/supabase/client";
 import { TouchFingerprintRegisterDialog } from "@/components/auth/TouchFingerprintRegisterDialog";
+import { AccessSettingsCard } from "@/components/auth/AccessSettingsCard";
 import { z } from "zod";
 
 
@@ -35,10 +36,10 @@ const addUserSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(6, "Password must be at least 6 characters"),
   fullName: z.string().min(2, "Name must be at least 2 characters"),
-  role: z.enum(['admin', 'teacher', 'moderator', 'user']),
+  role: z.enum(['admin', 'teacher', 'moderator', 'user', 'student']),
 });
 
-type UIRole = 'admin' | 'teacher' | 'moderator' | 'user';
+type UIRole = 'admin' | 'teacher' | 'moderator' | 'user' | 'student';
 type DbRole = 'admin' | 'teacher' | 'student';
 
 interface UserWithRole {
@@ -209,6 +210,7 @@ const AuthManagement = () => {
         let uiRole: UIRole = 'user';
         if (role.role === 'admin') uiRole = 'admin';
         else if (role.role === 'teacher') uiRole = 'teacher';
+        else if (role.role === 'student') uiRole = 'student';
         else uiRole = 'user';
 
         userMap.set(role.user_id, {
@@ -719,10 +721,11 @@ const AuthManagement = () => {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="admin">Admin</SelectItem>
-                          <SelectItem value="teacher">Teacher</SelectItem>
-                          <SelectItem value="moderator">Moderator</SelectItem>
-                          <SelectItem value="user">User</SelectItem>
+                         <SelectItem value="admin">Admin</SelectItem>
+                         <SelectItem value="teacher">Teacher</SelectItem>
+                         <SelectItem value="moderator">Moderator</SelectItem>
+                         <SelectItem value="student">Student</SelectItem>
+                         <SelectItem value="user">User</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -739,12 +742,15 @@ const AuthManagement = () => {
         </motion.div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 lg:w-auto lg:inline-grid bg-secondary/50 rounded-xl p-1">
+          <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-grid bg-secondary/50 rounded-xl p-1">
             <TabsTrigger value="users" className="gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              <Users className="h-4 w-4" /> User Management
+              <Users className="h-4 w-4" /> <span className="hidden sm:inline">User Management</span><span className="sm:hidden">Users</span>
             </TabsTrigger>
             <TabsTrigger value="activity" className="gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              <Activity className="h-4 w-4" /> Behavior Tracing
+              <Activity className="h-4 w-4" /> <span className="hidden sm:inline">Behavior Tracing</span><span className="sm:hidden">Activity</span>
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Settings className="h-4 w-4" /> <span>Access</span>
             </TabsTrigger>
           </TabsList>
 
@@ -1054,6 +1060,10 @@ const AuthManagement = () => {
               </div>
             )}
           </TabsContent>
+
+          <TabsContent value="settings" className="space-y-6">
+            <AccessSettingsCard />
+          </TabsContent>
         </Tabs>
       </div>
 
@@ -1077,6 +1087,7 @@ const AuthManagement = () => {
                   <SelectItem value="admin">Admin</SelectItem>
                   <SelectItem value="teacher">Teacher</SelectItem>
                   <SelectItem value="moderator">Moderator</SelectItem>
+                  <SelectItem value="student">Student</SelectItem>
                   <SelectItem value="user">User</SelectItem>
                 </SelectContent>
               </Select>

@@ -95,6 +95,7 @@ export const BatchSelector = ({
         {batches?.map((batch, index) => {
           const accent = ACCENTS[index % ACCENTS.length];
           const letter = batch.name?.trim()?.charAt(0).toUpperCase() || "?";
+          const watermark = batch.name?.trim().toUpperCase() || "MCA";
           return (
             <motion.button
               key={batch.id}
@@ -115,9 +116,9 @@ export const BatchSelector = ({
               {/* Faint giant letter watermark */}
               <span
                 aria-hidden
-                className="absolute -bottom-6 -right-2 text-[7rem] sm:text-[10rem] font-black leading-none text-foreground/[0.04] select-none pointer-events-none"
+                className="absolute -bottom-4 -right-2 text-[3.5rem] sm:text-[5.5rem] font-black leading-none tracking-tighter text-foreground/[0.05] select-none pointer-events-none"
               >
-                {letter}
+                {watermark}
               </span>
 
               {/* Content */}
