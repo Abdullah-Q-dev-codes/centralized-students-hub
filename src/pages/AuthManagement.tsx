@@ -741,12 +741,15 @@ const AuthManagement = () => {
         </motion.div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 lg:w-auto lg:inline-grid bg-secondary/50 rounded-xl p-1">
+          <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-grid bg-secondary/50 rounded-xl p-1">
             <TabsTrigger value="users" className="gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              <Users className="h-4 w-4" /> User Management
+              <Users className="h-4 w-4" /> <span className="hidden sm:inline">User Management</span><span className="sm:hidden">Users</span>
             </TabsTrigger>
             <TabsTrigger value="activity" className="gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              <Activity className="h-4 w-4" /> Behavior Tracing
+              <Activity className="h-4 w-4" /> <span className="hidden sm:inline">Behavior Tracing</span><span className="sm:hidden">Activity</span>
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="gap-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Settings className="h-4 w-4" /> <span>Access</span>
             </TabsTrigger>
           </TabsList>
 
