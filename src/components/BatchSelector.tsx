@@ -95,6 +95,7 @@ export const BatchSelector = ({
         {batches?.map((batch, index) => {
           const accent = ACCENTS[index % ACCENTS.length];
           const letter = batch.name?.trim()?.charAt(0).toUpperCase() || "?";
+          const watermark = batch.name?.trim().toUpperCase() || "MCA";
           return (
             <motion.button
               key={batch.id}
