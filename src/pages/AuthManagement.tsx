@@ -471,154 +471,143 @@ const AuthManagement = () => {
   // Admin password gate — verify ANY admin's email + password to unlock
   if (!isUnlocked) {
     return (
-      <div className="min-h-[100dvh] w-full flex items-center justify-center px-4 py-8 relative overflow-hidden bg-background">
+      <div className="min-h-[100dvh] w-full flex items-center justify-center p-4 bg-background relative overflow-hidden aurora-bg noise-overlay">
         {/* Animated background orbs */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute -top-24 -left-24 w-72 h-72 sm:w-96 sm:h-96 bg-primary/15 rounded-full blur-3xl animate-float" />
-          <div className="absolute -bottom-24 -right-24 w-72 h-72 sm:w-96 sm:h-96 bg-accent/15 rounded-full blur-3xl animate-float" style={{ animationDelay: '-3s' }} />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute -top-20 -left-20 w-[420px] h-[420px] bg-primary/20 rounded-full blur-3xl animate-pulse-slow" />
+          <div className="absolute top-1/3 -right-24 w-[380px] h-[380px] bg-accent/20 rounded-full blur-3xl animate-pulse-slow" style={{ animationDelay: '1s' }} />
+          <div className="absolute -bottom-24 left-1/4 w-[460px] h-[460px] bg-[hsl(var(--warning))]/15 rounded-full blur-3xl animate-pulse-slow" style={{ animationDelay: '2s' }} />
+          <div className="absolute top-1/2 left-1/3 w-[300px] h-[300px] bg-[hsl(var(--gold))]/10 rounded-full blur-3xl animate-pulse-slow" style={{ animationDelay: '3s' }} />
+          <div
+            className="absolute inset-0 opacity-[0.025]"
+            style={{
+              backgroundImage:
+                'linear-gradient(hsl(var(--primary)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--primary)) 1px, transparent 1px)',
+              backgroundSize: '64px 64px',
+              maskImage: 'radial-gradient(ellipse at center, black 40%, transparent 75%)',
+            }}
+          />
         </div>
-
-        {/* Grid overlay */}
-        <div
-          className="absolute inset-0 opacity-[0.04] pointer-events-none"
-          style={{
-            backgroundImage:
-              'linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)',
-            backgroundSize: '40px 40px',
-          }}
-        />
 
         <motion.div
           initial={{ opacity: 0, scale: 0.96, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.45, ease: 'easeOut' }}
-          className="relative w-full max-w-lg sm:max-w-xl"
+          className="relative w-full max-w-md sm:max-w-lg"
         >
-          {/* Glowing border ring */}
-          <div className="absolute -inset-[1px] rounded-2xl bg-gradient-to-br from-primary/40 via-accent/30 to-primary/40 opacity-60 blur-sm animate-pulse-slow" />
+          {/* Outer conic glow */}
+          <div className="absolute -inset-[1.5px] rounded-[26px] opacity-60 blur-[2px] conic-ring" />
 
-          <Card className="relative glass-card-premium border-border/50 shadow-2xl rounded-2xl overflow-hidden">
-            {/* Top accent bar */}
-            <div className="h-1 w-full bg-gradient-to-r from-primary via-accent to-primary animate-gradient" />
+          <div className="relative glass-card-premium rounded-[24px] p-7 sm:p-10 shadow-2xl border border-white/10 overflow-hidden">
+            <div className="absolute top-0 left-8 right-8 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
 
-            <CardHeader className="text-center space-y-4 pb-2 pt-8">
-              <motion.div
-                initial={{ scale: 0, rotate: -180 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ delay: 0.1, type: 'spring', stiffness: 180 }}
-                className="mx-auto relative"
-              >
-                <div className="absolute inset-0 rounded-2xl bg-primary/40 blur-2xl" />
-                <div className="relative p-4 rounded-2xl bg-gradient-to-br from-primary via-primary/80 to-accent shadow-xl shadow-primary/30 w-fit mx-auto">
+            {/* Logo */}
+            <div className="text-center mb-7">
+              <div className="inline-flex items-center justify-center mb-4 relative">
+                <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary via-[hsl(var(--gold))] to-accent blur-xl opacity-60 animate-pulse-slow" />
+                <div className="relative p-4 rounded-2xl bg-gradient-to-br from-primary via-primary/85 to-accent shadow-2xl shadow-primary/40 animate-float">
                   <ShieldCheck className="h-10 w-10 text-primary-foreground" />
+                  <div className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-[hsl(var(--gold))] shadow-lg shadow-[hsl(var(--gold))]/60 animate-pulse" />
                 </div>
-              </motion.div>
-
-              <div className="space-y-2">
-                <CardTitle className="text-2xl sm:text-3xl font-bold flex items-center justify-center gap-2">
-                  <span className="gradient-text">Secure Access</span>
-                  <Sparkles className="h-5 w-5 text-accent animate-pulse" />
-                </CardTitle>
-                <CardDescription className="text-muted-foreground text-sm sm:text-base px-2">
-                  Verify with <span className="text-foreground font-semibold">any admin credentials</span> to enter
-                  <br />
-                  <span className="text-foreground font-medium">Auth Management</span>
-                </CardDescription>
               </div>
-            </CardHeader>
+              <h1 className="text-3xl sm:text-4xl font-bold gradient-text-rainbow mb-1.5 tracking-tight flex items-center justify-center gap-2">
+                Secure Access
+                <Sparkles className="h-5 w-5 text-accent animate-pulse" />
+              </h1>
+              <p className="text-muted-foreground text-sm flex items-center justify-center gap-2">
+                <span className="h-px w-8 bg-gradient-to-r from-transparent to-primary/40" />
+                Admin Verification Required
+                <span className="h-px w-8 bg-gradient-to-l from-transparent to-accent/40" />
+              </p>
+            </div>
 
-            <CardContent className="pt-6 px-6 sm:px-8 pb-10">
-              <form onSubmit={handleVerifyGate} className="space-y-5">
-                {/* Admin email */}
-                <div className="space-y-2">
-                  <Label htmlFor="gate-email" className="text-foreground text-xs uppercase tracking-wider flex items-center gap-1.5">
-                    <Mail className="h-3.5 w-3.5 text-primary" /> Admin ID
-                  </Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-                    <Input
-                      id="gate-email"
-                      type="email"
-                      value={gateEmail}
-                      onChange={(e) => setGateEmail(e.target.value)}
-                      placeholder="admin@example.com"
-                      autoComplete="email"
-                      autoFocus
-                      required
-                      className="pl-10 bg-secondary/40 border-border/60 h-14 focus:border-primary/60 focus:ring-2 focus:ring-primary/20 transition-all"
-                      style={{ fontSize: '16px' }}
-                    />
-                  </div>
+            <form onSubmit={handleVerifyGate} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="gate-email" className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                  <Mail className="h-3.5 w-3.5 text-primary" /> Admin ID
+                </Label>
+                <div className="relative group">
+                  <div className="absolute -inset-px rounded-xl bg-gradient-to-r from-primary/40 via-accent/40 to-[hsl(var(--gold))]/40 opacity-0 group-focus-within:opacity-100 blur-sm transition-opacity" />
+                  <Input
+                    id="gate-email"
+                    type="email"
+                    value={gateEmail}
+                    onChange={(e) => setGateEmail(e.target.value)}
+                    placeholder="admin@example.com"
+                    autoComplete="email"
+                    autoFocus
+                    required
+                    className="relative h-12 bg-secondary/60 border-border/40 focus:border-primary/60 rounded-xl"
+                    style={{ fontSize: '16px' }}
+                  />
                 </div>
-
-                {/* Password */}
-                <div className="space-y-2">
-                  <Label htmlFor="gate-password" className="text-foreground text-xs uppercase tracking-wider flex items-center gap-1.5">
-                    <KeyRound className="h-3.5 w-3.5 text-primary" /> Password
-                  </Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-                    <Input
-                      id="gate-password"
-                      type={showGatePassword ? 'text' : 'password'}
-                      value={gatePassword}
-                      onChange={(e) => setGatePassword(e.target.value)}
-                      placeholder="••••••••"
-                      autoComplete="current-password"
-                      required
-                      className="pl-10 pr-11 bg-secondary/40 border-border/60 h-14 focus:border-primary/60 focus:ring-2 focus:ring-primary/20 transition-all"
-                      style={{ fontSize: '16px' }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowGatePassword((v) => !v)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
-                      aria-label={showGatePassword ? 'Hide password' : 'Show password'}
-                      tabIndex={-1}
-                    >
-                      {showGatePassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                <AnimatePresence>
-                  {gateError && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -6, height: 0 }}
-                      animate={{ opacity: 1, y: 0, height: 'auto' }}
-                      exit={{ opacity: 0, y: -6, height: 0 }}
-                      className="flex items-center gap-2 text-sm text-destructive font-medium bg-destructive/10 border border-destructive/30 rounded-lg px-3 py-2 animate-shake"
-                    >
-                      <Shield className="h-4 w-4 shrink-0" />
-                      <span>{gateError}</span>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                <Button
-                  type="submit"
-                  disabled={isVerifyingGate || !gatePassword || !gateEmail}
-                  className="w-full h-14 btn-premium text-primary-foreground shadow-lg shadow-primary/30 font-semibold text-base"
-                >
-                  {isVerifyingGate ? (
-                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Verifying credentials…</>
-                  ) : (
-                    <><ShieldCheck className="h-4 w-4 mr-2" /> Unlock Access</>
-                  )}
-                </Button>
-              </form>
-
-              <div className="mt-6 pt-5 border-t border-border/40 space-y-2">
-                <p className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1.5">
-                  <Lock className="h-3 w-3" /> Protected by end-to-end credential verification
-                </p>
-                <p className="text-center text-[11px] text-muted-foreground/70">
-                  Only verified admin accounts can proceed
-                </p>
               </div>
-            </CardContent>
-          </Card>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="gate-password" className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                  <KeyRound className="h-3.5 w-3.5 text-primary" /> Password
+                </Label>
+                <div className="relative group">
+                  <div className="absolute -inset-px rounded-xl bg-gradient-to-r from-primary/40 via-accent/40 to-[hsl(var(--gold))]/40 opacity-0 group-focus-within:opacity-100 blur-sm transition-opacity" />
+                  <Input
+                    id="gate-password"
+                    type={showGatePassword ? 'text' : 'password'}
+                    value={gatePassword}
+                    onChange={(e) => setGatePassword(e.target.value)}
+                    placeholder="Enter your password"
+                    autoComplete="current-password"
+                    required
+                    className="relative h-12 bg-secondary/60 border-border/40 focus:border-primary/60 rounded-xl pr-11"
+                    style={{ fontSize: '16px' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowGatePassword((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-primary transition-colors z-10"
+                    aria-label={showGatePassword ? 'Hide password' : 'Show password'}
+                    tabIndex={-1}
+                  >
+                    {showGatePassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <AnimatePresence>
+                {gateError && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6, height: 0 }}
+                    animate={{ opacity: 1, y: 0, height: 'auto' }}
+                    exit={{ opacity: 0, y: -6, height: 0 }}
+                    className="flex items-center gap-2 text-sm text-destructive font-medium bg-destructive/10 border border-destructive/30 rounded-lg px-3 py-2"
+                  >
+                    <Shield className="h-4 w-4 shrink-0" />
+                    <span>{gateError}</span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <Button
+                type="submit"
+                disabled={isVerifyingGate || !gatePassword || !gateEmail}
+                className="btn-premium w-full h-12 text-base text-primary-foreground font-semibold rounded-xl shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-shadow"
+              >
+                {isVerifyingGate ? (
+                  <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Verifying…</>
+                ) : (
+                  <><ShieldCheck className="h-4 w-4 mr-2" /> Unlock Access</>
+                )}
+              </Button>
+            </form>
+
+            <div className="mt-7 pt-5 border-t border-white/5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+              <Lock className="h-3.5 w-3.5 text-[hsl(var(--gold))]" />
+              <span>End-to-end credential verification</span>
+            </div>
+          </div>
+
+          <p className="text-center text-[11px] text-muted-foreground/60 mt-5 tracking-wide uppercase">
+            © EduTrack · Admin Console
+          </p>
         </motion.div>
       </div>
     );
