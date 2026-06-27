@@ -27,6 +27,8 @@ import { useTouchFingerprint, FingerprintCredential } from "@/hooks/useTouchFing
 import { supabase } from "@/integrations/supabase/client";
 import { TouchFingerprintRegisterDialog } from "@/components/auth/TouchFingerprintRegisterDialog";
 import { AccessSettingsCard } from "@/components/auth/AccessSettingsCard";
+import { ModuleAccessCard } from "@/components/auth/ModuleAccessCard";
+
 import { z } from "zod";
 
 
@@ -1063,7 +1065,9 @@ const AuthManagement = () => {
 
           <TabsContent value="settings" className="space-y-6">
             <AccessSettingsCard />
+            <ModuleAccessCard />
           </TabsContent>
+
         </Tabs>
       </div>
 
