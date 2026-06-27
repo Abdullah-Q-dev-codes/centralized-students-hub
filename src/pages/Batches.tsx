@@ -131,7 +131,7 @@ const Batches = () => {
       setDeleteStudentId(null);
       toast({ title: "Student removed successfully" });
     },
-    onError: () => toast({ title: "Failed to remove student", variant: "destructive" }),
+    onError: (e: any) => notifyDbError(e, "remove this student"),
   });
 
   const updateStudentMutation = useMutation({
