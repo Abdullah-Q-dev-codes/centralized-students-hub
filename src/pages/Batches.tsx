@@ -159,7 +159,7 @@ const Batches = () => {
       setEditStudent(null);
       toast({ title: "Student updated successfully" });
     },
-    onError: () => toast({ title: "Failed to update student", variant: "destructive" }),
+    onError: (e: any) => notifyDbError(e, "update this student"),
   });
 
   return (
