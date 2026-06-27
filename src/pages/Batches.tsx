@@ -117,7 +117,7 @@ const Batches = () => {
       setNewStudent(emptyStudent);
       toast({ title: "Student added to batch" });
     },
-    onError: () => toast({ title: "Failed to add student", variant: "destructive" }),
+    onError: (e: any) => notifyDbError(e, "add a student"),
   });
 
   const removeStudentMutation = useMutation({
