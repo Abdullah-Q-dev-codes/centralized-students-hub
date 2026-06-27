@@ -109,13 +109,10 @@ const EditStudent = () => {
         description: "Student deleted successfully",
       });
       navigate("/");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting student:", error);
-      toast({
-        title: "Error",
-        description: "Failed to delete student",
-        variant: "destructive",
-      });
+      const { notifyDbError } = await import("@/lib/dbErrors");
+      notifyDbError(error, "delete this student");
     } finally {
       setIsLoading(false);
     }
