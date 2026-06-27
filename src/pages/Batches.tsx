@@ -95,7 +95,7 @@ const Batches = () => {
       setNewBatchName("");
       toast({ title: "Batch added successfully" });
     },
-    onError: () => toast({ title: "Failed to add batch", variant: "destructive" }),
+    onError: (e: any) => notifyDbError(e, "add a batch"),
   });
 
   const addStudentMutation = useMutation({
