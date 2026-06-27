@@ -62,13 +62,10 @@ const AddStudent = () => {
         description: "Student added successfully",
       });
       navigate("/batches");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error adding student:", error);
-      toast({
-        title: "Error",
-        description: "Failed to add student. Please try again.",
-        variant: "destructive",
-      });
+      const { notifyDbError } = await import("@/lib/dbErrors");
+      notifyDbError(error, "add a student");
     } finally {
       setIsLoading(false);
     }
