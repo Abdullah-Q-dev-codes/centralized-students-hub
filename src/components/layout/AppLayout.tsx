@@ -23,21 +23,23 @@ import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import { LogoutDialog } from "./LogoutDialog";
+import { useModuleAccess, ModuleKey } from "@/hooks/useModuleAccess";
 
 interface AppLayoutProps {
   children: ReactNode;
 }
 
-const navItems = [
-  { label: "Dashboard", icon: LayoutDashboard, path: "/" },
-  { label: "Batches", icon: Layers, path: "/batches" },
-  { label: "Attendance", icon: Calendar, path: "/attendance" },
-  { label: "Results", icon: BarChart3, path: "/results" },
-  { label: "Marks", icon: GraduationCap, path: "/marks" },
-  { label: "Timetable", icon: Clock, path: "/timetable" },
-  { label: "Students", icon: Users, path: "/student-management" },
-  { label: "Calendar", icon: CalendarIcon2, path: "/academic-calendar" },
+const navItems: { label: string; icon: any; path: string; key: ModuleKey }[] = [
+  { label: "Dashboard", icon: LayoutDashboard, path: "/", key: "dashboard" },
+  { label: "Batches", icon: Layers, path: "/batches", key: "batches" },
+  { label: "Attendance", icon: Calendar, path: "/attendance", key: "attendance" },
+  { label: "Results", icon: BarChart3, path: "/results", key: "results" },
+  { label: "Marks", icon: GraduationCap, path: "/marks", key: "marks" },
+  { label: "Timetable", icon: Clock, path: "/timetable", key: "timetable" },
+  { label: "Students", icon: Users, path: "/student-management", key: "students" },
+  { label: "Calendar", icon: CalendarIcon2, path: "/academic-calendar", key: "calendar" },
 ];
+
 
 export const AppLayout = ({ children }: AppLayoutProps) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -46,6 +48,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { isAdmin, signOut, user, loading, userRole } = useAuth();
+  const { canAccess } = useModuleAccess();
+  const visibleNavItems = navItems.filter((i) => canAccess(i.key));
+
 
   const handleLogout = async () => {
     await signOut();
