@@ -261,6 +261,9 @@ const AuthManagement = () => {
 
     setIsSubmitting(true);
 
+    // Preserve current admin session so signUp doesn't switch accounts
+    const { data: currentSession } = await supabase.auth.getSession();
+
     try {
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: newUser.email,
@@ -297,9 +300,17 @@ const AuthManagement = () => {
           email: newUser.email,
         }, { onConflict: 'user_id' });
 
+        // Restore the admin's session — signUp auto-signs-in the new user otherwise
+        if (currentSession.session) {
+          await supabase.auth.setSession({
+            access_token: currentSession.session.access_token,
+            refresh_token: currentSession.session.refresh_token,
+          });
+        }
+
         toast({
-          title: "User Added",
-          description: `${newUser.email} has been added successfully.`,
+          title: "✅ User Added Successfully",
+          description: `${newUser.fullName} (${newUser.email}) has been added as ${newUser.role}.`,
         });
 
         setIsAddDialogOpen(false);
@@ -307,6 +318,13 @@ const AuthManagement = () => {
         fetchUsers();
       }
     } catch (error: any) {
+      // Restore admin session even on failure
+      if (currentSession.session) {
+        await supabase.auth.setSession({
+          access_token: currentSession.session.access_token,
+          refresh_token: currentSession.session.refresh_token,
+        }).catch(() => {});
+      }
       toast({
         title: "Error",
         description: error.message || "Failed to add user",

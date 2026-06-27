@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { notifyDbError } from "@/lib/dbErrors";
 import {
   ArrowLeft, Plus, Users, UserPlus, Trash2, ChevronRight, Eye, Edit,
   Mail, Phone, GraduationCap, MapPin, Droplet, Calendar, User, BookOpen, IdCard,
@@ -95,7 +96,7 @@ const Batches = () => {
       setNewBatchName("");
       toast({ title: "Batch added successfully" });
     },
-    onError: () => toast({ title: "Failed to add batch", variant: "destructive" }),
+    onError: (e: any) => notifyDbError(e, "add a batch"),
   });
 
   const addStudentMutation = useMutation({
@@ -116,7 +117,7 @@ const Batches = () => {
       setNewStudent(emptyStudent);
       toast({ title: "Student added to batch" });
     },
-    onError: () => toast({ title: "Failed to add student", variant: "destructive" }),
+    onError: (e: any) => notifyDbError(e, "add a student"),
   });
 
   const removeStudentMutation = useMutation({
@@ -130,7 +131,7 @@ const Batches = () => {
       setDeleteStudentId(null);
       toast({ title: "Student removed successfully" });
     },
-    onError: () => toast({ title: "Failed to remove student", variant: "destructive" }),
+    onError: (e: any) => notifyDbError(e, "remove this student"),
   });
 
   const updateStudentMutation = useMutation({
@@ -158,7 +159,7 @@ const Batches = () => {
       setEditStudent(null);
       toast({ title: "Student updated successfully" });
     },
-    onError: () => toast({ title: "Failed to update student", variant: "destructive" }),
+    onError: (e: any) => notifyDbError(e, "update this student"),
   });
 
   return (
