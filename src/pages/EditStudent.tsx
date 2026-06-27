@@ -85,13 +85,10 @@ const EditStudent = () => {
         description: "Student information updated successfully",
       });
       navigate("/");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error updating student:", error);
-      toast({
-        title: "Error",
-        description: "Failed to update student information",
-        variant: "destructive",
-      });
+      const { notifyDbError } = await import("@/lib/dbErrors");
+      notifyDbError(error, "update student information");
     } finally {
       setIsLoading(false);
     }
