@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { ModuleGuard } from "@/components/auth/ModuleGuard";
 import { AppLayout } from "@/components/layout/AppLayout";
 import Index from "./pages/Index";
 import AcademicCalendar from "./pages/AcademicCalendar";
@@ -20,6 +21,12 @@ import Results from "./pages/Results";
 
 const queryClient = new QueryClient();
 
+const wrap = (mod: any, page: React.ReactNode, admin = false) => (
+  <ProtectedRoute {...(admin ? { requireAdmin: true } : {})}>
+    <AppLayout>{mod ? <ModuleGuard module={mod}>{page}</ModuleGuard> : page}</AppLayout>
+  </ProtectedRoute>
+);
+
 const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
@@ -27,116 +34,17 @@ const App = () => {
         <Router>
           <Routes>
             <Route path="/login" element={<Login />} />
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <Index />
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/academic-calendar"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <AcademicCalendar />
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/edit-student/:id"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <EditStudent />
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/attendance"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <Attendance />
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/marks"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <Marks />
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/student-management"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <StudentManagement />
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/timetable"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <Timetable />
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/batches"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <Batches />
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/auth-management"
-              element={
-                <ProtectedRoute requireAdmin>
-                  <AppLayout>
-                    <AuthManagement />
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/results"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <Results />
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/add-student"
-              element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <AddStudent />
-                  </AppLayout>
-                </ProtectedRoute>
-              }
-            />
+            <Route path="/" element={wrap("dashboard", <Index />)} />
+            <Route path="/academic-calendar" element={wrap("calendar", <AcademicCalendar />)} />
+            <Route path="/edit-student/:id" element={wrap("students", <EditStudent />)} />
+            <Route path="/attendance" element={wrap("attendance", <Attendance />)} />
+            <Route path="/marks" element={wrap("marks", <Marks />)} />
+            <Route path="/student-management" element={wrap("students", <StudentManagement />)} />
+            <Route path="/timetable" element={wrap("timetable", <Timetable />)} />
+            <Route path="/batches" element={wrap("batches", <Batches />)} />
+            <Route path="/auth-management" element={wrap(null, <AuthManagement />, true)} />
+            <Route path="/results" element={wrap("results", <Results />)} />
+            <Route path="/add-student" element={wrap("students", <AddStudent />)} />
             <Route path="*" element={<NotFound />} />
           </Routes>
           <Toaster />
