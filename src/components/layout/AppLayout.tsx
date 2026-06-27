@@ -102,7 +102,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       {/* Navigation with improved styling */}
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         <TooltipProvider delayDuration={0}>
-          {navItems.map((item, index) => (
+          {visibleNavItems.map((item, index) => (
             <Tooltip key={item.path}>
               <TooltipTrigger asChild>
                 <motion.div
