@@ -98,7 +98,8 @@ const Results = () => {
       if (!selectedBatchId) return [];
       const { data, error } = await supabase.from('students').select('*').eq('batch_id', selectedBatchId).eq('status', 'active').order('roll_number');
       if (error) throw error;
-      return data;
+      const { sortByRollTail } = await import('@/lib/sortStudents');
+      return sortByRollTail(data as any[]);
     },
     enabled: !!selectedBatchId,
   });
