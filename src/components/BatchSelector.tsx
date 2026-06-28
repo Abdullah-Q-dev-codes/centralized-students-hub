@@ -105,6 +105,7 @@ export const BatchSelector = ({
               whileHover={{ y: -4 }}
               whileTap={{ scale: 0.97 }}
               onClick={() => onSelectBatch(batch.id, batch.name)}
+              data-readonly-safe="true"
               className={`group relative overflow-hidden rounded-2xl aspect-square sm:aspect-[5/4] p-4 sm:p-6 text-left glass-card border border-border/40 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-2xl ${accent.glow}`}
             >
               {/* Top accent strip */}

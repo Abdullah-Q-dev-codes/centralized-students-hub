@@ -53,7 +53,7 @@ const Index = () => {
       let query = supabase
         .from('students')
         .select('*')
-        .order('created_at', { ascending: false });
+        .order('roll_number', { ascending: true });
 
       if (searchQuery) {
         query = query.ilike('full_name', `%${searchQuery}%`);
@@ -69,7 +69,8 @@ const Index = () => {
         });
         throw error;
       }
-      return data as Student[];
+      const { sortByRollTail } = await import('@/lib/sortStudents');
+      return sortByRollTail(data as Student[]) as Student[];
     },
   });
 

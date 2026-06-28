@@ -64,10 +64,11 @@ const Attendance = () => {
         .select('*')
         .eq('status', 'active')
         .eq('batch_id', selectedBatchId!)
-        .order('full_name');
+        .order('roll_number');
       
       if (error) throw error;
-      return data as Student[];
+      const { sortByRollTail } = await import('@/lib/sortStudents');
+      return sortByRollTail(data as Student[]) as Student[];
     },
     enabled: !!selectedBatchId,
   });

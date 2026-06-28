@@ -105,9 +105,10 @@ const Marks = () => {
         .select('id, full_name, roll_number')
         .eq('batch_id', selectedBatchId!)
         .eq('status', 'active')
-        .order('full_name');
+        .order('roll_number');
       if (error) throw error;
-      return data || [];
+      const { sortByRollTail } = await import('@/lib/sortStudents');
+      return sortByRollTail(data as any[]);
     },
     enabled: !!selectedBatchId,
   });
@@ -339,12 +340,12 @@ const Marks = () => {
   // Breadcrumbs
   const renderBreadcrumbs = () => (
     <div className="flex items-center gap-2 text-sm flex-wrap">
-      <button onClick={() => { setViewMode('batches'); setSelectedBatchId(null); setSelectedSubject(null); }}
+      <button onClick={() => { setViewMode('batches'); setSelectedBatchId(null); setSelectedSubject(null); }} data-readonly-safe="true"
         className="text-primary hover:underline font-medium">Marks</button>
       {viewMode !== 'batches' && (
         <>
           <span className="text-muted-foreground">/</span>
-          <button onClick={() => { setViewMode('subjects'); setSelectedSubject(null); }}
+          <button onClick={() => { setViewMode('subjects'); setSelectedSubject(null); }} data-readonly-safe="true"
             className={`font-medium ${viewMode === 'subjects' ? 'text-foreground' : 'text-primary hover:underline'}`}>
             {selectedBatchName}
           </button>
@@ -403,7 +404,7 @@ const Marks = () => {
             {renderBreadcrumbs()}
             <div className="flex items-center justify-between mt-4">
               <div className="flex items-center gap-3">
-                <Button variant="ghost" size="icon" onClick={() => { setViewMode('batches'); setSelectedBatchId(null); }}>
+                <Button variant="ghost" size="icon" onClick={() => { setViewMode('batches'); setSelectedBatchId(null); }} data-readonly-safe="true">
                   <ArrowLeft className="h-5 w-5" />
                 </Button>
                 <div>
@@ -445,7 +446,7 @@ const Marks = () => {
                   className="group"
                 >
                   <div className="glass-card-premium rounded-2xl p-6 hover:border-primary/30 transition-all duration-300 cursor-pointer hover-lift relative overflow-hidden"
-                    onClick={() => { setSelectedSubject(subject); setViewMode('marks'); }}>
+                    onClick={() => { setSelectedSubject(subject); setViewMode('marks'); }} data-readonly-safe="true">
                     {/* Glow */}
                     <div className="absolute top-0 right-0 w-24 h-24 bg-primary/10 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
                     
@@ -602,7 +603,7 @@ const Marks = () => {
           {renderBreadcrumbs()}
           <div className="flex items-center justify-between mt-4">
             <div className="flex items-center gap-3">
-              <Button variant="ghost" size="icon" onClick={() => { setViewMode('subjects'); setSelectedSubject(null); }}>
+              <Button variant="ghost" size="icon" onClick={() => { setViewMode('subjects'); setSelectedSubject(null); }} data-readonly-safe="true">
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <div>

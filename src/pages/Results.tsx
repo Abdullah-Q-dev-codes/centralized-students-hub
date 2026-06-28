@@ -98,7 +98,8 @@ const Results = () => {
       if (!selectedBatchId) return [];
       const { data, error } = await supabase.from('students').select('*').eq('batch_id', selectedBatchId).eq('status', 'active').order('roll_number');
       if (error) throw error;
-      return data;
+      const { sortByRollTail } = await import('@/lib/sortStudents');
+      return sortByRollTail(data as any[]);
     },
     enabled: !!selectedBatchId,
   });
@@ -429,7 +430,7 @@ const Results = () => {
           <React.Fragment key={crumb.mode}>
             {i > 0 && <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />}
             <button
-              onClick={() => navigateTo(crumb.mode)}
+              onClick={() => navigateTo(crumb.mode)} data-readonly-safe="true"
               className={cn(
                 "px-3 py-1.5 rounded-xl transition-all duration-200",
                 i === crumbs.length - 1 ? "bg-primary/15 text-primary font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -499,7 +500,7 @@ const Results = () => {
                     transition={{ delay: i * 0.06 }}
                     whileHover={{ y: -8, scale: 1.03 }}
                     whileTap={{ scale: 0.97 }}
-                    onClick={() => { setSelectedSemester(sem.id); setViewMode('subjects'); }}
+                    onClick={() => { setSelectedSemester(sem.id); setViewMode('subjects'); }} data-readonly-safe="true"
                     className="cursor-pointer group"
                   >
                     <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-gradient-to-br from-card via-card to-violet-500/5 p-6 transition-all duration-300 group-hover:border-violet-500/50 group-hover:shadow-2xl group-hover:shadow-violet-500/15">
@@ -613,7 +614,7 @@ const Results = () => {
                         )}
 
                         <Button
-                          onClick={() => { setSelectedSubjectId(sub.id); setViewMode('marks'); }}
+                          onClick={() => { setSelectedSubjectId(sub.id); setViewMode('marks'); }} data-readonly-safe="true"
                           className="w-full rounded-xl bg-gradient-to-r from-violet-500/15 to-purple-600/15 text-violet-400 border border-violet-500/20 hover:from-violet-500/25 hover:to-purple-600/25 transition-all h-11"
                           variant="ghost"
                         >
@@ -755,7 +756,7 @@ const Results = () => {
                     transition={{ delay: i * 0.03 }}
                     whileHover={{ y: -6 }}
                     className="cursor-pointer group"
-                    onClick={() => { setSelectedStudentId(student.id); setStudentResultsOpen(true); }}
+                    onClick={() => { setSelectedStudentId(student.id); setStudentResultsOpen(true); }} data-readonly-safe="true"
                   >
                     <div className={cn(
                       "relative overflow-hidden rounded-2xl border p-5 transition-all duration-300 group-hover:shadow-xl",
