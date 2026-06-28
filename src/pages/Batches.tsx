@@ -173,7 +173,7 @@ const Batches = () => {
       <div className="container px-4 py-8 relative">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           <div className="flex items-center gap-4 mb-8">
-            <Button variant="outline" size="icon" onClick={() => selectedBatch ? setSelectedBatch(null) : navigate("/")}>
+            <Button variant="outline" size="icon" onClick={() => selectedBatch ? setSelectedBatch(null) : navigate("/")} data-readonly-safe="true">
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div className="flex items-center gap-3">
@@ -211,7 +211,7 @@ const Batches = () => {
                         transition={{ duration: 0.35, delay: index * 0.06 }}
                         whileHover={{ y: -4 }}
                         whileTap={{ scale: 0.97 }}
-                        onClick={() => setSelectedBatch(batch)}
+                        onClick={() => setSelectedBatch(batch)} data-readonly-safe="true"
                         className="group relative overflow-hidden rounded-2xl aspect-square sm:aspect-[5/4] p-4 sm:p-6 text-left glass-card border border-border/40 transition-all duration-300 hover:shadow-2xl"
                       >
                         <div className={`absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r ${a.grad}`} />
