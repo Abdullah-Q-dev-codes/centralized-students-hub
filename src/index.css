@@ -346,27 +346,33 @@
 
 /* ============================================================
    Student view-only enforcement
-   Disables data entry / mutating controls while keeping the UI
-   browsable. Search inputs and nav buttons stay interactive.
+   Disables every data-entry / mutating control while keeping
+   navigation, search, tabs, dialogs and read-only views usable.
    ============================================================ */
 .student-readonly input:not([type="search"]):not([data-allow-readonly]),
 .student-readonly textarea,
 .student-readonly select,
-.student-readonly [role="combobox"],
+.student-readonly [contenteditable="true"],
 .student-readonly [role="switch"],
 .student-readonly [role="checkbox"],
 .student-readonly [type="checkbox"],
-.student-readonly [type="radio"],
-.student-readonly [data-mutate="true"] {
+.student-readonly [type="radio"] {
   pointer-events: none !important;
-  opacity: 0.7 !important;
+  opacity: 0.65 !important;
   cursor: not-allowed !important;
   filter: saturate(0.85);
 }
-.student-readonly button[type="submit"],
-.student-readonly button[data-mutate="true"] {
+
+/* Block every button inside the main content area, except those
+   explicitly marked safe (navigation, view, back, search) and Radix
+   primitives identifiable by role/state attributes. */
+.student-readonly main button:not([data-readonly-safe]):not([role="tab"]):not([role="combobox"]):not([aria-haspopup]):not([data-state]):not([data-sidebar]),
+.student-readonly main a[data-mutate="true"],
+.student-readonly main [role="button"]:not([data-readonly-safe]):not([data-state]) {
   pointer-events: none !important;
-  opacity: 0.55 !important;
+  opacity: 0.5 !important;
   cursor: not-allowed !important;
+  filter: saturate(0.6);
 }
+
 
