@@ -193,11 +193,7 @@ const Index = () => {
               </motion.div>
               <h1 className="text-4xl md:text-5xl font-bold">
                 <span className="text-foreground">{getGreeting()}</span>
-                {userName ? (
-                  <span className="gradient-text-rainbow">, {userName.split(' ')[0]}!</span>
-                ) : (
-                  <span className="gradient-text-rainbow">!</span>
-                )}
+                <span className="text-foreground">!</span>
               </h1>
               <p className="text-muted-foreground text-lg flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-[hsl(var(--gold))]" />

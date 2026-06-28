@@ -17,6 +17,7 @@ import {
   Shield,
   LogOut,
   Sparkles,
+  Eye,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -378,7 +379,20 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1">
+        <main className={cn("flex-1", userRole === 'student' && "student-readonly")}>
+          {userRole === 'student' && (
+            <div className="sticky top-0 lg:top-0 z-20 mx-auto w-full">
+              <div className="mx-3 mt-3 mb-1 rounded-2xl border border-primary/30 bg-gradient-to-r from-primary/15 via-accent/10 to-primary/15 backdrop-blur-xl px-4 py-2.5 flex items-center gap-3 shadow-lg shadow-primary/10">
+                <div className="h-8 w-8 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
+                  <Eye className="h-4 w-4 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-foreground">View-only mode</p>
+                  <p className="text-xs text-muted-foreground truncate">You can browse all data, but editing is restricted to staff.</p>
+                </div>
+              </div>
+            </div>
+          )}
           {children}
         </main>
       </div>
