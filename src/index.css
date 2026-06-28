@@ -343,3 +343,30 @@
     transform: translateX(100%);
   }
 }
+
+/* ============================================================
+   Student view-only enforcement
+   Disables data entry / mutating controls while keeping the UI
+   browsable. Search inputs and nav buttons stay interactive.
+   ============================================================ */
+.student-readonly input:not([type="search"]):not([data-allow-readonly]),
+.student-readonly textarea,
+.student-readonly select,
+.student-readonly [role="combobox"],
+.student-readonly [role="switch"],
+.student-readonly [role="checkbox"],
+.student-readonly [type="checkbox"],
+.student-readonly [type="radio"],
+.student-readonly [data-mutate="true"] {
+  pointer-events: none !important;
+  opacity: 0.7 !important;
+  cursor: not-allowed !important;
+  filter: saturate(0.85);
+}
+.student-readonly button[type="submit"],
+.student-readonly button[data-mutate="true"] {
+  pointer-events: none !important;
+  opacity: 0.55 !important;
+  cursor: not-allowed !important;
+}
+
