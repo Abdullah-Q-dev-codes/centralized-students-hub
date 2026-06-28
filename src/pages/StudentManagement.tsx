@@ -18,14 +18,15 @@ const StudentManagement = () => {
   const { data: students, isLoading } = useQuery({
     queryKey: ['students-academic', searchQuery],
     queryFn: async () => {
-      let query = supabase.from('students').select('*').order('full_name');
+      let query = supabase.from('students').select('*').order('roll_number');
       if (searchQuery) query = query.ilike('full_name', `%${searchQuery}%`);
       const { data, error } = await query;
       if (error) {
         toast({ title: "Error", description: "Failed to fetch students", variant: "destructive" });
         throw error;
       }
-      return data as Student[];
+      const { sortByRollTail } = await import('@/lib/sortStudents');
+      return sortByRollTail(data as Student[]) as Student[];
     },
   });
 
