@@ -261,70 +261,29 @@ const AuthManagement = () => {
 
     setIsSubmitting(true);
 
-    // Preserve current admin session so signUp doesn't switch accounts
-    const { data: currentSession } = await supabase.auth.getSession();
-
     try {
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: newUser.email,
-        password: newUser.password,
-        options: {
-          emailRedirectTo: window.location.origin,
-          data: {
-            full_name: newUser.fullName,
-            role: newUser.role,
-          },
+      // Use the privileged edge function so the admin's session is NOT disturbed.
+      const { data, error } = await supabase.functions.invoke('admin-create-user', {
+        body: {
+          email: newUser.email,
+          password: newUser.password,
+          fullName: newUser.fullName,
+          role: newUser.role,
         },
       });
 
-      if (authError) throw authError;
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
 
-      if (authData.user) {
-        const dbRole: DbRole = newUser.role === 'user' || newUser.role === 'moderator' 
-          ? 'student' 
-          : newUser.role as DbRole;
+      toast({
+        title: "✅ User Added Successfully",
+        description: `${newUser.fullName} (${newUser.email}) has been added as ${newUser.role}.`,
+      });
 
-        const { error: roleError } = await supabase
-          .from('user_roles')
-          .insert([{
-            user_id: authData.user.id,
-            role: dbRole,
-          }]);
-
-        if (roleError) throw roleError;
-
-        // Ensure profile exists with the full name (in case trigger didn't fire)
-        await (supabase as any).from('profiles').upsert({
-          user_id: authData.user.id,
-          full_name: newUser.fullName,
-          email: newUser.email,
-        }, { onConflict: 'user_id' });
-
-        // Restore the admin's session — signUp auto-signs-in the new user otherwise
-        if (currentSession.session) {
-          await supabase.auth.setSession({
-            access_token: currentSession.session.access_token,
-            refresh_token: currentSession.session.refresh_token,
-          });
-        }
-
-        toast({
-          title: "✅ User Added Successfully",
-          description: `${newUser.fullName} (${newUser.email}) has been added as ${newUser.role}.`,
-        });
-
-        setIsAddDialogOpen(false);
-        setNewUser({ email: '', password: '', fullName: '', role: 'user' });
-        fetchUsers();
-      }
+      setIsAddDialogOpen(false);
+      setNewUser({ email: '', password: '', fullName: '', role: 'user' });
+      await fetchUsers();
     } catch (error: any) {
-      // Restore admin session even on failure
-      if (currentSession.session) {
-        await supabase.auth.setSession({
-          access_token: currentSession.session.access_token,
-          refresh_token: currentSession.session.refresh_token,
-        }).catch(() => {});
-      }
       toast({
         title: "Error",
         description: error.message || "Failed to add user",
