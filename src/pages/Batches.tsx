@@ -80,7 +80,8 @@ const Batches = () => {
         .from("students").select("*").eq("batch_id", selectedBatch.id)
         .order("roll_number", { ascending: true });
       if (error) throw error;
-      return data as Student[];
+      const { sortByRollTail } = await import('@/lib/sortStudents');
+      return sortByRollTail(data as Student[]) as Student[];
     },
     enabled: !!selectedBatch,
   });
