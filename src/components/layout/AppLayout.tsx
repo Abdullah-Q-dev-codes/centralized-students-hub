@@ -17,6 +17,7 @@ import {
   Shield,
   LogOut,
   Sparkles,
+  Eye,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
