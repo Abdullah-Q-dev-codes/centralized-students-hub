@@ -105,9 +105,10 @@ const Marks = () => {
         .select('id, full_name, roll_number')
         .eq('batch_id', selectedBatchId!)
         .eq('status', 'active')
-        .order('full_name');
+        .order('roll_number');
       if (error) throw error;
-      return data || [];
+      const { sortByRollTail } = await import('@/lib/sortStudents');
+      return sortByRollTail(data as any[]);
     },
     enabled: !!selectedBatchId,
   });
