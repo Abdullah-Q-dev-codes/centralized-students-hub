@@ -2,3 +2,5 @@ project_id = "jwdurjmdbgfsjpduobor"
 
 [functions.fingerprint-login]
 verify_jwt = false
+[functions.admin-create-user]
+verify_jwt = true
