@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import type { Student, Batch } from "@/types/database.types";
 import { BatchCell } from "./BatchCell";
 import { Layers } from "lucide-react";
+import { sortByRollTail } from "@/lib/sortStudents";
 
 interface StudentsGridProps {
   title: string;
