@@ -23,12 +23,12 @@ export const StudentsGrid = ({ title, students, batches, isLoading }: StudentsGr
   }
 
   const cells: { batch: Batch | { id: string; name: string; year: number | null }; students: Student[] }[] =
-    sortedBatches.map((b) => ({ batch: b, students: byBatch.get(b.id) || [] }));
+    sortedBatches.map((b) => ({ batch: b, students: sortByRollTail(byBatch.get(b.id) || []) }));
 
   if (unassigned.length > 0) {
     cells.push({
       batch: { id: "__unassigned__", name: "Unassigned", year: null },
-      students: unassigned,
+      students: sortByRollTail(unassigned),
     });
   }
 
