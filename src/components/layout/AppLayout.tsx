@@ -1,4 +1,5 @@
-import { ReactNode, useState } from "react";
+import { useState } from "react";
+import type { ReactNode, SyntheticEvent } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -18,8 +19,11 @@ import {
   LogOut,
   Sparkles,
   Eye,
+  ShieldAlert,
+  LockKeyhole,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
@@ -46,6 +50,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
+  const [isAccessPopupOpen, setIsAccessPopupOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { isAdmin, signOut, user, loading, userRole } = useAuth();
@@ -61,6 +66,28 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
     return location.pathname.startsWith(path);
+  };
+
+  const shouldBlockStudentInteraction = (target: EventTarget | null) => {
+    if (userRole !== 'student' || !(target instanceof HTMLElement)) return false;
+
+    const safeElement = target.closest(
+      '[data-readonly-safe], [data-sidebar], [role="tab"], a[href]'
+    );
+    if (safeElement) return false;
+
+    const restrictedElement = target.closest(
+      'button, [role="button"], input:not([type="search"]):not([data-allow-readonly]), textarea, select, [contenteditable="true"], [role="switch"], [role="checkbox"], [type="checkbox"], [type="radio"], [data-mutate="true"]'
+    );
+
+    return Boolean(restrictedElement);
+  };
+
+  const showStudentAccessPopup = (event: SyntheticEvent<HTMLElement>) => {
+    if (!shouldBlockStudentInteraction(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setIsAccessPopupOpen(true);
   };
 
   const SidebarContent = () => (
@@ -379,7 +406,27 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         </header>
 
         {/* Page Content */}
-        <main className={cn("flex-1", userRole === 'student' && "student-readonly")}>
+        <main
+          className={cn("flex-1", userRole === 'student' && "student-readonly")}
+          onClickCapture={showStudentAccessPopup}
+          onPointerDownCapture={showStudentAccessPopup}
+          onFocusCapture={showStudentAccessPopup}
+          onKeyDownCapture={(event) => {
+            if (event.key !== 'Tab' && event.key !== 'Escape' && shouldBlockStudentInteraction(event.target)) {
+              showStudentAccessPopup(event);
+            }
+          }}
+          onPasteCapture={(event) => {
+            if (shouldBlockStudentInteraction(event.target)) {
+              showStudentAccessPopup(event);
+            }
+          }}
+          onDropCapture={(event) => {
+            if (shouldBlockStudentInteraction(event.target)) {
+              showStudentAccessPopup(event);
+            }
+          }}
+        >
           {userRole === 'student' && (
             <div className="sticky top-0 lg:top-0 z-20 mx-auto w-full">
               <div className="mx-3 mt-3 mb-1 rounded-2xl border border-primary/30 bg-gradient-to-r from-primary/15 via-accent/10 to-primary/15 backdrop-blur-xl px-4 py-2.5 flex items-center gap-3 shadow-lg shadow-primary/10">
@@ -403,6 +450,33 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         onOpenChange={setIsLogoutDialogOpen}
         onConfirm={handleLogout}
       />
+
+      <Dialog open={isAccessPopupOpen} onOpenChange={setIsAccessPopupOpen}>
+        <DialogContent className="max-w-[92vw] sm:max-w-md glass-card-premium border-destructive/30 overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-destructive via-[hsl(var(--warning))] to-accent" />
+          <DialogHeader className="text-center sm:text-center pt-4">
+            <div className="mx-auto mb-4 relative">
+              <div className="absolute inset-0 rounded-full bg-destructive/30 blur-2xl animate-pulse-slow" />
+              <div className="relative h-20 w-20 rounded-3xl bg-gradient-to-br from-destructive/25 via-[hsl(var(--warning))]/20 to-accent/20 border border-destructive/30 flex items-center justify-center shadow-2xl shadow-destructive/20">
+                <ShieldAlert className="h-10 w-10 text-destructive" />
+              </div>
+            </div>
+            <DialogTitle className="text-2xl font-bold text-foreground">Access Restricted</DialogTitle>
+            <DialogDescription className="text-base text-muted-foreground leading-relaxed">
+              You are signed in with student privileges. You can view academic data, but inserting, updating, or deleting records is protected by administrator access.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-2xl border border-border/50 bg-secondary/40 p-4 flex items-start gap-3">
+            <LockKeyhole className="h-5 w-5 text-[hsl(var(--gold))] mt-0.5 shrink-0" />
+            <p className="text-sm text-muted-foreground">
+              Please contact an admin or authorized teacher if this action is required.
+            </p>
+          </div>
+          <Button onClick={() => setIsAccessPopupOpen(false)} className="btn-premium h-12 rounded-xl text-primary-foreground font-semibold">
+            I Understand
+          </Button>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
