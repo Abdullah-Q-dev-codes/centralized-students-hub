@@ -26,8 +26,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTouchFingerprint, FingerprintCredential } from "@/hooks/useTouchFingerprint";
 import { supabase } from "@/integrations/supabase/client";
 import { TouchFingerprintRegisterDialog } from "@/components/auth/TouchFingerprintRegisterDialog";
+import { TouchFingerprintScanner } from "@/components/auth/TouchFingerprintScanner";
 import { AccessSettingsCard } from "@/components/auth/AccessSettingsCard";
 import { ModuleAccessCard } from "@/components/auth/ModuleAccessCard";
+import type { TouchData } from "@/hooks/useTouchFingerprint";
 
 import { z } from "zod";
 
@@ -57,7 +59,7 @@ interface UserWithRole {
 const AuthManagement = () => {
   const { toast } = useToast();
   const { user, loading, userRole } = useAuth();
-  const { getUserFingerprints, deleteFingerprint } = useTouchFingerprint();
+  const { getUserFingerprints, deleteFingerprint, authenticateByFingerprint, error: touchFingerprintError } = useTouchFingerprint();
   
   const [users, setUsers] = useState<UserWithRole[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(true);
@@ -89,6 +91,9 @@ const AuthManagement = () => {
   const [gateError, setGateError] = useState("");
   const [isVerifyingGate, setIsVerifyingGate] = useState(false);
   const [showGatePassword, setShowGatePassword] = useState(false);
+  const [gateAuthMethod, setGateAuthMethod] = useState<'password' | 'fingerprint'>('password');
+  const [gateFingerprintStatus, setGateFingerprintStatus] = useState<'idle' | 'scanning' | 'processing' | 'success' | 'error'>('idle');
+  const [gateFingerprintMessage, setGateFingerprintMessage] = useState('');
 
   const handleVerifyGate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,6 +156,73 @@ const AuthManagement = () => {
     setGateEmail("");
     setGatePassword("");
     toast({ title: "Access Granted", description: "Welcome to Auth Management" });
+  };
+
+  const handleGateFingerprintCapture = async (touchData: TouchData[]) => {
+    setGateError("");
+    if (!gateEmail.trim()) {
+      setGateFingerprintStatus('error');
+      setGateFingerprintMessage('Enter the admin ID before scanning');
+      setTimeout(() => {
+        setGateFingerprintStatus('scanning');
+        setGateFingerprintMessage('Touch and hold the scanner');
+      }, 1800);
+      return;
+    }
+
+    setIsVerifyingGate(true);
+    setGateFingerprintStatus('processing');
+    setGateFingerprintMessage('Verifying admin fingerprint…');
+    const { data: currentSession } = await supabase.auth.getSession();
+
+    const result = await authenticateByFingerprint(touchData, gateEmail.trim());
+
+    if (currentSession.session) {
+      await supabase.auth.setSession({
+        access_token: currentSession.session.access_token,
+        refresh_token: currentSession.session.refresh_token,
+      });
+    }
+
+    if (!result) {
+      setIsVerifyingGate(false);
+      setGateFingerprintStatus('error');
+      setGateFingerprintMessage(touchFingerprintError || 'Fingerprint not recognized for this admin ID');
+      setTimeout(() => {
+        setGateFingerprintStatus('scanning');
+        setGateFingerprintMessage('Touch and hold the scanner');
+      }, 2200);
+      return;
+    }
+
+    const { data: roleRow } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', result.userId)
+      .eq('role', 'admin')
+      .maybeSingle();
+
+    setIsVerifyingGate(false);
+
+    if (!roleRow) {
+      setGateFingerprintStatus('error');
+      setGateFingerprintMessage('Fingerprint verified, but this account is not an admin');
+      setTimeout(() => {
+        setGateFingerprintStatus('scanning');
+        setGateFingerprintMessage('Touch and hold the scanner');
+      }, 2200);
+      return;
+    }
+
+    setGateFingerprintStatus('success');
+    setGateFingerprintMessage('Admin fingerprint verified');
+    setTimeout(() => {
+      setIsUnlocked(true);
+      setGateEmail("");
+      setGateFingerprintStatus('idle');
+      setGateFingerprintMessage('');
+      toast({ title: "Fingerprint Access Granted", description: "Welcome to Auth Management" });
+    }, 900);
   };
 
   const fetchActivityLogs = async () => {
@@ -502,83 +574,151 @@ const AuthManagement = () => {
               </p>
             </div>
 
-            <form onSubmit={handleVerifyGate} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="gate-email" className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                  <Mail className="h-3.5 w-3.5 text-primary" /> Admin ID
-                </Label>
-                <div className="relative group">
-                  <div className="absolute -inset-px rounded-xl bg-gradient-to-r from-primary/40 via-accent/40 to-[hsl(var(--gold))]/40 opacity-0 group-focus-within:opacity-100 blur-sm transition-opacity" />
-                  <Input
-                    id="gate-email"
-                    type="email"
-                    value={gateEmail}
-                    onChange={(e) => setGateEmail(e.target.value)}
-                    placeholder="admin@example.com"
-                    autoComplete="email"
-                    autoFocus
-                    required
-                    className="relative h-12 bg-secondary/60 border-border/40 focus:border-primary/60 rounded-xl"
-                    style={{ fontSize: '16px' }}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="gate-password" className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                  <KeyRound className="h-3.5 w-3.5 text-primary" /> Password
-                </Label>
-                <div className="relative group">
-                  <div className="absolute -inset-px rounded-xl bg-gradient-to-r from-primary/40 via-accent/40 to-[hsl(var(--gold))]/40 opacity-0 group-focus-within:opacity-100 blur-sm transition-opacity" />
-                  <Input
-                    id="gate-password"
-                    type={showGatePassword ? 'text' : 'password'}
-                    value={gatePassword}
-                    onChange={(e) => setGatePassword(e.target.value)}
-                    placeholder="Enter your password"
-                    autoComplete="current-password"
-                    required
-                    className="relative h-12 bg-secondary/60 border-border/40 focus:border-primary/60 rounded-xl pr-11"
-                    style={{ fontSize: '16px' }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowGatePassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-primary transition-colors z-10"
-                    aria-label={showGatePassword ? 'Hide password' : 'Show password'}
-                    tabIndex={-1}
-                  >
-                    {showGatePassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <AnimatePresence>
-                {gateError && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -6, height: 0 }}
-                    animate={{ opacity: 1, y: 0, height: 'auto' }}
-                    exit={{ opacity: 0, y: -6, height: 0 }}
-                    className="flex items-center gap-2 text-sm text-destructive font-medium bg-destructive/10 border border-destructive/30 rounded-lg px-3 py-2"
-                  >
-                    <Shield className="h-4 w-4 shrink-0" />
-                    <span>{gateError}</span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              <Button
-                type="submit"
-                disabled={isVerifyingGate || !gatePassword || !gateEmail}
-                className="btn-premium w-full h-12 text-base text-primary-foreground font-semibold rounded-xl shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-shadow"
+            <div className="relative grid grid-cols-2 gap-1 mb-6 p-1.5 bg-secondary/40 backdrop-blur rounded-2xl border border-white/5">
+              <button
+                type="button"
+                onClick={() => {
+                  setGateAuthMethod('password');
+                  setGateError('');
+                  setGateFingerprintStatus('idle');
+                }}
+                className={`flex items-center justify-center gap-2 py-3 px-3 rounded-xl text-sm sm:text-base font-medium transition-all duration-300 ${
+                  gateAuthMethod === 'password'
+                    ? 'bg-gradient-to-r from-primary to-primary/80 text-primary-foreground shadow-lg shadow-primary/30 scale-[1.02]'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
               >
-                {isVerifyingGate ? (
-                  <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Verifying…</>
-                ) : (
-                  <><ShieldCheck className="h-4 w-4 mr-2" /> Unlock Access</>
+                <KeyRound className="h-4 w-4" /> Password
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setGateAuthMethod('fingerprint');
+                  setGateError('');
+                  setGateFingerprintStatus('scanning');
+                  setGateFingerprintMessage('Touch and hold the scanner');
+                }}
+                className={`flex items-center justify-center gap-2 py-3 px-3 rounded-xl text-sm sm:text-base font-medium transition-all duration-300 ${
+                  gateAuthMethod === 'fingerprint'
+                    ? 'bg-gradient-to-r from-accent to-accent/80 text-accent-foreground shadow-lg shadow-accent/30 scale-[1.02]'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <Fingerprint className="h-4 w-4" /> Fingerprint
+              </button>
+            </div>
+
+            <div className="space-y-1.5 mb-4">
+              <Label htmlFor="gate-email" className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                <Mail className="h-3.5 w-3.5 text-primary" /> Admin ID
+              </Label>
+              <div className="relative group">
+                <div className="absolute -inset-px rounded-xl bg-gradient-to-r from-primary/40 via-accent/40 to-[hsl(var(--gold))]/40 opacity-0 group-focus-within:opacity-100 blur-sm transition-opacity" />
+                <Input
+                  id="gate-email"
+                  type="email"
+                  value={gateEmail}
+                  onChange={(e) => setGateEmail(e.target.value)}
+                  placeholder="admin@example.com"
+                  autoComplete="email"
+                  autoFocus
+                  required
+                  className="relative h-12 bg-secondary/60 border-border/40 focus:border-primary/60 rounded-xl"
+                  style={{ fontSize: '16px' }}
+                />
+              </div>
+            </div>
+
+            {gateAuthMethod === 'password' ? (
+              <form onSubmit={handleVerifyGate} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="gate-password" className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                    <KeyRound className="h-3.5 w-3.5 text-primary" /> Password
+                  </Label>
+                  <div className="relative group">
+                    <div className="absolute -inset-px rounded-xl bg-gradient-to-r from-primary/40 via-accent/40 to-[hsl(var(--gold))]/40 opacity-0 group-focus-within:opacity-100 blur-sm transition-opacity" />
+                    <Input
+                      id="gate-password"
+                      type={showGatePassword ? 'text' : 'password'}
+                      value={gatePassword}
+                      onChange={(e) => setGatePassword(e.target.value)}
+                      placeholder="Enter your password"
+                      autoComplete="current-password"
+                      required
+                      className="relative h-12 bg-secondary/60 border-border/40 focus:border-primary/60 rounded-xl pr-11"
+                      style={{ fontSize: '16px' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowGatePassword((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-primary transition-colors z-10"
+                      aria-label={showGatePassword ? 'Hide password' : 'Show password'}
+                      tabIndex={-1}
+                    >
+                      {showGatePassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <AnimatePresence>
+                  {gateError && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6, height: 0 }}
+                      animate={{ opacity: 1, y: 0, height: 'auto' }}
+                      exit={{ opacity: 0, y: -6, height: 0 }}
+                      className="flex items-center gap-2 text-sm text-destructive font-medium bg-destructive/10 border border-destructive/30 rounded-lg px-3 py-2"
+                    >
+                      <Shield className="h-4 w-4 shrink-0" />
+                      <span>{gateError}</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <Button
+                  type="submit"
+                  disabled={isVerifyingGate || !gatePassword || !gateEmail}
+                  className="btn-premium w-full h-12 text-base text-primary-foreground font-semibold rounded-xl shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-shadow"
+                >
+                  {isVerifyingGate ? (
+                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Verifying…</>
+                  ) : (
+                    <><ShieldCheck className="h-4 w-4 mr-2" /> Unlock Access</>
+                  )}
+                </Button>
+              </form>
+            ) : (
+              <div className="space-y-4 animate-fade-in">
+                <div className="rounded-2xl border border-accent/25 bg-accent/10 px-4 py-3 text-center">
+                  <p className="text-sm font-medium text-foreground">Admin biometric verification</p>
+                  <p className="text-xs text-muted-foreground">Use a registered touch fingerprint for this admin ID.</p>
+                </div>
+                <TouchFingerprintScanner
+                  onCapture={handleGateFingerprintCapture}
+                  isScanning={gateFingerprintStatus === 'scanning'}
+                  status={
+                    gateFingerprintStatus === 'processing' ? 'scanning' :
+                    gateFingerprintStatus === 'success' ? 'success' :
+                    gateFingerprintStatus === 'error' ? 'error' :
+                    gateFingerprintStatus === 'scanning' ? 'scanning' : 'idle'
+                  }
+                  statusMessage={gateFingerprintMessage}
+                  size="md"
+                />
+                {gateFingerprintStatus === 'error' && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setGateFingerprintStatus('scanning');
+                      setGateFingerprintMessage('Touch and hold the scanner');
+                    }}
+                    className="w-full h-11 rounded-xl border-accent/40 text-accent hover:bg-accent/10"
+                  >
+                    <Fingerprint className="h-4 w-4 mr-2" /> Try Fingerprint Again
+                  </Button>
                 )}
-              </Button>
-            </form>
+              </div>
+            )}
 
             <div className="mt-7 pt-5 border-t border-white/5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
               <Lock className="h-3.5 w-3.5 text-[hsl(var(--gold))]" />

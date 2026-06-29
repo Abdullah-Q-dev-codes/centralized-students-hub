@@ -345,6 +345,7 @@ const Attendance = () => {
                 size="icon"
                 onClick={() => setSelectedBatchId(null)}
                 className="shrink-0"
+                data-readonly-safe="true"
               >
                 <ArrowLeft className="h-5 w-5" />
               </Button>
@@ -361,7 +362,7 @@ const Attendance = () => {
             <div className="flex items-center gap-2">
               <Dialog open={isTrackingDialogOpen} onOpenChange={setIsTrackingDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button variant="outline" size="sm" className="gap-2">
+                  <Button variant="outline" size="sm" className="gap-2" data-readonly-safe="true">
                     <BarChart3 className="h-4 w-4" />
                     <span className="hidden sm:inline">Track</span>
                   </Button>

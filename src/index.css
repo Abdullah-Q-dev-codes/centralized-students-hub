@@ -357,7 +357,6 @@
 .student-readonly [role="checkbox"],
 .student-readonly [type="checkbox"],
 .student-readonly [type="radio"] {
-  pointer-events: none !important;
   opacity: 0.65 !important;
   cursor: not-allowed !important;
   filter: saturate(0.85);
@@ -366,10 +365,9 @@
 /* Block every button inside the main content area, except those
    explicitly marked safe (navigation, view, back, search) and Radix
    primitives identifiable by role/state attributes. */
-.student-readonly main button:not([data-readonly-safe]):not([role="tab"]):not([role="combobox"]):not([aria-haspopup]):not([data-state]):not([data-sidebar]),
+.student-readonly main button:not([data-readonly-safe]):not([role="tab"]):not([data-sidebar]),
 .student-readonly main a[data-mutate="true"],
-.student-readonly main [role="button"]:not([data-readonly-safe]):not([data-state]) {
-  pointer-events: none !important;
+.student-readonly main [role="button"]:not([data-readonly-safe]) {
   opacity: 0.5 !important;
   cursor: not-allowed !important;
   filter: saturate(0.6);
