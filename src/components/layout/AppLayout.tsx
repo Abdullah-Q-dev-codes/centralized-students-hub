@@ -80,6 +80,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       'button, [role="button"], input:not([type="search"]):not([data-allow-readonly]), textarea, select, [contenteditable="true"], [role="switch"], [role="checkbox"], [type="checkbox"], [type="radio"], [data-mutate="true"]'
     );
 
+    if (!restrictedElement || !restrictedElement.closest('main')) return false;
+
     return Boolean(restrictedElement);
   };
 
