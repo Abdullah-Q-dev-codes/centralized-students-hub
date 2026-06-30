@@ -26,14 +26,17 @@ export const ALL_MODULES: { key: ModuleKey; label: string }[] = [
 export const useModuleAccess = () => {
   const { userRole, isAdmin } = useAuth();
   const [allowed, setAllowed] = useState<Record<string, boolean> | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let cancel = false;
     (async () => {
       if (isAdmin || !userRole) {
         setAllowed(null);
+        setIsLoading(false);
         return;
       }
+      setIsLoading(true);
       const { data } = await supabase
         .from("module_access")
         .select("module, enabled")
@@ -42,6 +45,7 @@ export const useModuleAccess = () => {
       const map: Record<string, boolean> = {};
       (data || []).forEach((r: any) => (map[r.module] = r.enabled));
       setAllowed(map);
+      setIsLoading(false);
     })();
     return () => {
       cancel = true;
@@ -54,5 +58,5 @@ export const useModuleAccess = () => {
     return allowed[m] !== false;
   };
 
-  return { canAccess, allowed, isAdmin };
+  return { canAccess, allowed, isAdmin, isLoading };
 };
