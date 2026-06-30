@@ -83,6 +83,8 @@ const AuthManagement = () => {
   const [activityLogs, setActivityLogs] = useState<any[]>([]);
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
   const [logSearchQuery, setLogSearchQuery] = useState("");
+  const [deleteLogId, setDeleteLogId] = useState<string | null>(null);
+  const [isClearLogsOpen, setIsClearLogsOpen] = useState(false);
 
   // Admin re-auth gate (must verify any admin email + password every session entry)
   const [isUnlocked, setIsUnlocked] = useState(false);
@@ -239,6 +241,43 @@ const AuthManagement = () => {
       console.error('Error fetching activity logs:', error);
     } finally {
       setIsLoadingLogs(false);
+    }
+  };
+
+  const handleDeleteActivityLog = async () => {
+    if (!deleteLogId) return;
+    setIsSubmitting(true);
+    try {
+      const { error } = await supabase
+        .from('activity_logs')
+        .delete()
+        .eq('id', deleteLogId);
+      if (error) throw error;
+      toast({ title: "Log Deleted", description: "The selected activity record was removed." });
+      setDeleteLogId(null);
+      await fetchActivityLogs();
+    } catch (error: any) {
+      toast({ title: "Delete Failed", description: error.message || "Failed to delete activity log", variant: "destructive" });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleClearActivityLogs = async () => {
+    setIsSubmitting(true);
+    try {
+      const { error } = await supabase
+        .from('activity_logs')
+        .delete()
+        .not('id', 'is', null);
+      if (error) throw error;
+      toast({ title: "History Cleared", description: "All activity history has been deleted." });
+      setIsClearLogsOpen(false);
+      await fetchActivityLogs();
+    } catch (error: any) {
+      toast({ title: "Clear Failed", description: error.message || "Failed to clear activity history", variant: "destructive" });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 

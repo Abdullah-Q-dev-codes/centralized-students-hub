@@ -36,6 +36,7 @@ import { BatchSelector } from "@/components/BatchSelector";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { notifyDbError } from "@/lib/dbErrors";
 
 // Period attendance type for each student (3 states + null)
 type PeriodStatus = 'present' | 'absent' | 'late' | null;
@@ -113,14 +114,23 @@ const Attendance = () => {
 
   // Calculate attendance statistics for each student
   const getStudentAttendanceStats = (studentId: string) => {
-    if (!allAttendance) return { totalDays: 0, presentDays: 0, percentage: 0 };
+    if (!allAttendance) return { totalHours: 0, presentHours: 0, percentage: 0 };
 
     const studentRecords = allAttendance.filter(a => a.student_id === studentId);
-    const totalDays = new Set(allAttendance.map(a => a.date)).size;
-    const presentDays = studentRecords.filter(a => a.status === 'present').length;
-    const percentage = totalDays > 0 ? (presentDays / totalDays) * 100 : 0;
+    const totalHours = studentRecords.reduce((sum, record: any) => {
+      const stored = Number(record.total_hours || 0);
+      return sum + (stored > 0 ? stored : 1);
+    }, 0);
+    const presentHours = studentRecords.reduce((sum, record: any) => {
+      const stored = Number(record.hours_present || 0);
+      if (stored > 0) return sum + stored;
+      if (record.status === 'present') return sum + 1;
+      if (record.status === 'late') return sum + 0.5;
+      return sum;
+    }, 0);
+    const percentage = totalHours > 0 ? (presentHours / totalHours) * 100 : 0;
 
-    return { totalDays, presentDays, percentage };
+    return { totalHours, presentHours, percentage };
   };
 
   // Initialize period attendance for students when they load
@@ -198,8 +208,8 @@ const Attendance = () => {
         const lateCount = periods.filter(p => p === 'late').length;
         const totalMarked = periods.filter(p => p !== null).length;
         
-        // Calculate effective present hours (3 late = 1 absent)
-        const effectivePresent = presentCount + Math.floor(lateCount / 3) * 2;
+        const hoursPresent = presentCount + lateCount * 0.5;
+        const totalHours = periods.length;
         
         // Determine overall status based on periods
         let status: 'present' | 'absent' | 'late' = 'absent';
@@ -214,7 +224,9 @@ const Attendance = () => {
         return {
           student_id: studentId,
           date: format(selectedDate, 'yyyy-MM-dd'),
-          status
+          status,
+          hours_present: hoursPresent,
+          total_hours: totalHours,
         };
       });
 
@@ -234,11 +246,7 @@ const Attendance = () => {
       });
     },
     onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Failed to save attendance",
-        variant: "destructive",
-      });
+      notifyDbError(error, "save attendance");
       console.error('Error saving attendance:', error);
     },
   });
@@ -265,11 +273,7 @@ const Attendance = () => {
       });
     },
     onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Failed to delete attendance data",
-        variant: "destructive",
-      });
+      notifyDbError(error, "delete attendance data");
       console.error('Error deleting attendance:', error);
     },
   });
@@ -385,10 +389,10 @@ const Attendance = () => {
                             <p className="text-xs text-muted-foreground">Roll: {student.roll_number}</p>
                             <div className="mt-1.5 flex gap-3 text-xs">
                               <span className="text-muted-foreground">
-                                Days: <span className="text-foreground font-medium">{stats.totalDays}</span>
+                                Total hours: <span className="text-foreground font-medium">{stats.totalHours}</span>
                               </span>
                               <span className="text-muted-foreground">
-                                Present: <span className="text-green-500 font-medium">{stats.presentDays}</span>
+                                Hours present: <span className="text-green-500 font-medium">{stats.presentHours}</span>
                               </span>
                             </div>
                           </div>
@@ -437,6 +441,7 @@ const Attendance = () => {
                   <Button
                     variant="outline"
                     className="w-full justify-between text-left font-normal h-12"
+                    data-readonly-safe="true"
                   >
                     <span className="flex items-center gap-2">
                       <CalendarDays className="h-4 w-4 text-muted-foreground" />
