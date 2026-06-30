@@ -69,23 +69,29 @@ export type Database = {
         Row: {
           created_at: string | null
           date: string
+          hours_present: number
           id: string
           status: Database["public"]["Enums"]["attendance_status"]
           student_id: string | null
+          total_hours: number
         }
         Insert: {
           created_at?: string | null
           date?: string
+          hours_present?: number
           id?: string
           status?: Database["public"]["Enums"]["attendance_status"]
           student_id?: string | null
+          total_hours?: number
         }
         Update: {
           created_at?: string | null
           date?: string
+          hours_present?: number
           id?: string
           status?: Database["public"]["Enums"]["attendance_status"]
           student_id?: string | null
+          total_hours?: number
         }
         Relationships: [
           {

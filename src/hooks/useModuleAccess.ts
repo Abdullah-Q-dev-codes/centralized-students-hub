@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -25,15 +26,20 @@ export const ALL_MODULES: { key: ModuleKey; label: string }[] = [
 
 export const useModuleAccess = () => {
   const { userRole, isAdmin } = useAuth();
+  const location = useLocation();
   const [allowed, setAllowed] = useState<Record<string, boolean> | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let cancel = false;
-    (async () => {
+
+    const loadAccess = async () => {
       if (isAdmin || !userRole) {
         setAllowed(null);
+        setIsLoading(false);
         return;
       }
+      setIsLoading(true);
       const { data } = await supabase
         .from("module_access")
         .select("module, enabled")
@@ -42,11 +48,35 @@ export const useModuleAccess = () => {
       const map: Record<string, boolean> = {};
       (data || []).forEach((r: any) => (map[r.module] = r.enabled));
       setAllowed(map);
-    })();
+      setIsLoading(false);
+    };
+
+    loadAccess();
+
+    if (isAdmin || !userRole) {
+      return () => {
+        cancel = true;
+      };
+    }
+
+    const onFocus = () => loadAccess();
+    window.addEventListener("focus", onFocus);
+
+    const channel = supabase
+      .channel(`module-access-${userRole || "guest"}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "module_access", filter: userRole ? `role=eq.${userRole}` : undefined },
+        () => loadAccess()
+      )
+      .subscribe();
+
     return () => {
       cancel = true;
+      window.removeEventListener("focus", onFocus);
+      supabase.removeChannel(channel);
     };
-  }, [userRole, isAdmin]);
+  }, [userRole, isAdmin, location.pathname]);
 
   const canAccess = (m: ModuleKey) => {
     if (isAdmin) return true;
@@ -54,5 +84,5 @@ export const useModuleAccess = () => {
     return allowed[m] !== false;
   };
 
-  return { canAccess, allowed, isAdmin };
+  return { canAccess, allowed, isAdmin, isLoading };
 };
