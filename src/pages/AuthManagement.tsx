@@ -1304,6 +1304,54 @@ const AuthManagement = () => {
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Delete Activity Log Confirmation */}
+      <AlertDialog open={!!deleteLogId} onOpenChange={() => setDeleteLogId(null)}>
+        <AlertDialogContent className="glass-card-premium border-destructive/30 overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-destructive via-[hsl(var(--warning))] to-accent" />
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-foreground flex items-center gap-2">
+              <Trash2 className="h-5 w-5 text-destructive" /> Delete this log?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This activity history entry will be permanently removed. Please confirm before deleting.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteActivityLog}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Confirm Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Clear Activity Logs Confirmation */}
+      <AlertDialog open={isClearLogsOpen} onOpenChange={setIsClearLogsOpen}>
+        <AlertDialogContent className="glass-card-premium border-destructive/30 overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-destructive via-[hsl(var(--warning))] to-accent" />
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-foreground flex items-center gap-2">
+              <Trash2 className="h-5 w-5 text-destructive" /> Clear all log history?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete every activity history record. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleClearActivityLogs}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Confirm Clear'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Fingerprint Management Dialog */}
       <Dialog open={isFingerprintManageDialogOpen} onOpenChange={setIsFingerprintManageDialogOpen}>
         <DialogContent className="glass-card-premium border-border/50 max-w-md">
