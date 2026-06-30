@@ -15,6 +15,8 @@ export const isPermissionError = (error: any): boolean => {
     code === "pgrst204" && msg.includes("permission") ||
     msg.includes("row-level security") ||
     msg.includes("row level security") ||
+    msg.includes("access_restricted_student") ||
+    msg.includes("do not have privileges") ||
     msg.includes("violates row-level") ||
     msg.includes("permission denied") ||
     msg.includes("not allowed") ||

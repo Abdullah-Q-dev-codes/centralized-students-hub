@@ -54,8 +54,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { isAdmin, signOut, user, loading, userRole } = useAuth();
-  const { canAccess } = useModuleAccess();
-  const visibleNavItems = navItems.filter((i) => canAccess(i.key));
+  const { canAccess, isLoading: isLoadingModuleAccess } = useModuleAccess();
+  const visibleNavItems = isLoadingModuleAccess && userRole !== 'admin' ? [] : navItems.filter((i) => canAccess(i.key));
 
 
   const handleLogout = async () => {
