@@ -1099,7 +1099,7 @@ const AuthManagement = () => {
 
           {/* Behavior Tracing Tab */}
           <TabsContent value="activity" className="space-y-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-xl bg-accent/10">
                   <Eye className="h-5 w-5 text-accent" />
@@ -1109,10 +1109,21 @@ const AuthManagement = () => {
                   <p className="text-sm text-muted-foreground">Track user actions across all modules</p>
                 </div>
               </div>
-              <Button variant="outline" onClick={fetchActivityLogs} disabled={isLoadingLogs} className="border-border/50">
-                <RefreshCw className={`h-4 w-4 mr-2 ${isLoadingLogs ? 'animate-spin' : ''}`} />
-                Refresh
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" onClick={fetchActivityLogs} disabled={isLoadingLogs} className="border-border/50 flex-1 sm:flex-none">
+                  <RefreshCw className={`h-4 w-4 mr-2 ${isLoadingLogs ? 'animate-spin' : ''}`} />
+                  Refresh
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => setIsClearLogsOpen(true)}
+                  disabled={isLoadingLogs || activityLogs.length === 0}
+                  className="gap-2 flex-1 sm:flex-none"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Clear All
+                </Button>
+              </div>
             </div>
 
             <div className="relative mb-4">
@@ -1200,7 +1211,7 @@ const AuthManagement = () => {
                                   <p className="text-xs text-muted-foreground mt-1">{log.details}</p>
                                 )}
                               </div>
-                              <div className="text-right shrink-0">
+                              <div className="text-right shrink-0 flex flex-col items-end gap-2">
                                 <div className="flex items-center gap-1 text-xs text-muted-foreground">
                                   <Clock className="h-3 w-3" />
                                   {new Date(log.created_at).toLocaleDateString()}
@@ -1208,6 +1219,14 @@ const AuthManagement = () => {
                                 <p className="text-xs text-muted-foreground/70 mt-0.5">
                                   {new Date(log.created_at).toLocaleTimeString()}
                                 </p>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => setDeleteLogId(log.id)}
+                                  className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
                               </div>
                             </div>
                           </CardContent>
