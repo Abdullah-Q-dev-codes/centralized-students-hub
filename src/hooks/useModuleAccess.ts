@@ -53,6 +53,12 @@ export const useModuleAccess = () => {
 
     loadAccess();
 
+    if (isAdmin || !userRole) {
+      return () => {
+        cancel = true;
+      };
+    }
+
     const onFocus = () => loadAccess();
     window.addEventListener("focus", onFocus);
 
