@@ -9,7 +9,7 @@ interface SearchBarProps {
 
 export const SearchBar = ({ value, onChange }: SearchBarProps) => {
   return (
-    <div className="relative group">
+    <div className="relative group w-full sm:w-auto">
       <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-primary/20 to-accent/20 blur-xl opacity-0 group-focus-within:opacity-100 transition-opacity duration-300" />
       <div className="relative flex items-center">
         <Search className="absolute left-4 text-muted-foreground h-5 w-5 group-focus-within:text-primary transition-colors duration-200" />
@@ -18,8 +18,9 @@ export const SearchBar = ({ value, onChange }: SearchBarProps) => {
           placeholder="Search students..."
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-64 pl-11 pr-10 py-2.5 glass-card rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all duration-200"
+          className="w-full sm:w-72 pl-11 pr-10 py-3 text-base glass-card rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all duration-200"
         />
+
         <AnimatePresence>
           {value && (
             <motion.button

@@ -82,7 +82,7 @@ export const StatsCard = ({
       transition={{ duration: 0.5, delay }}
       whileHover={{ y: -6, transition: { duration: 0.2 } }}
       onMouseMove={handleMove}
-      className={`group relative overflow-hidden glass-card-premium p-6 rounded-2xl cursor-pointer transition-all duration-300 hover:shadow-2xl border border-border/30 ${glowColors[gradient]} ${borderAccents[gradient]}`}
+      className={`group relative overflow-hidden glass-card-premium p-4 sm:p-6 rounded-2xl cursor-pointer transition-all duration-300 hover:shadow-2xl border border-border/30 ${glowColors[gradient]} ${borderAccents[gradient]}`}
     >
       {/* Base gradient */}
       <div className={`absolute inset-0 bg-gradient-to-br ${gradients[gradient]} opacity-50 group-hover:opacity-90 transition-opacity duration-500`} />
@@ -96,21 +96,22 @@ export const StatsCard = ({
       {/* Corner accent */}
       <div className={`absolute -top-8 -right-8 w-28 h-28 bg-gradient-to-bl ${gradients[gradient]} rounded-full blur-2xl opacity-40 group-hover:opacity-100 transition-opacity duration-500`} />
 
-      <div className="relative flex items-center gap-4">
+      <div className="relative flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
         <motion.div
-          className={`relative p-4 rounded-2xl ring-2 ${iconColors[gradient]} transition-all duration-300 group-hover:scale-110 group-hover:ring-4`}
+          className={`relative p-3 sm:p-4 w-fit rounded-2xl ring-2 ${iconColors[gradient]} transition-all duration-300 group-hover:scale-110 group-hover:ring-4`}
           whileHover={{ rotate: [0, -8, 8, 0] }}
           transition={{ duration: 0.5 }}
         >
-          <Icon className="h-6 w-6 relative z-10" />
+          <Icon className="h-5 w-5 sm:h-6 sm:w-6 relative z-10" />
         </motion.div>
-        <div className="space-y-1">
-          <p className="text-xs text-muted-foreground font-semibold tracking-widest uppercase">{title}</p>
-          <p className="text-3xl font-bold text-foreground tracking-tight tabular-nums">
+        <div className="space-y-1 min-w-0">
+          <p className="text-[10px] sm:text-xs text-muted-foreground font-semibold tracking-widest uppercase truncate">{title}</p>
+          <p className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight tabular-nums">
             <AnimatedValue value={value} />
           </p>
         </div>
       </div>
+
 
       {/* Bottom accent line */}
       <div className={`absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r ${gradients[gradient]} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
