@@ -197,16 +197,9 @@ const AuthManagement = () => {
       return;
     }
 
-    const { data: roleRow } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', result.userId)
-      .eq('role', 'admin')
-      .maybeSingle();
-
     setIsVerifyingGate(false);
 
-    if (!roleRow) {
+    if (result.role !== 'admin') {
       setGateFingerprintStatus('error');
       setGateFingerprintMessage('Fingerprint verified, but this account is not an admin');
       setTimeout(() => {

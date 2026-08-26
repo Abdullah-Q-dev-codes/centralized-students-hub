@@ -1,29 +1,44 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import {
+  decodeStoredProfile,
+  isTouchTemplate,
+  matchesStoredProfile,
+  secureEqual,
+} from "./fingerprintMatcher.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+const jsonResponse = (body: Record<string, unknown>, status: number) => new Response(
+  JSON.stringify(body),
+  { status, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+);
+
+const deniedResponse = () => jsonResponse(
+  { error: "Fingerprint not recognized for this account. Re-register it if this is your device." },
+  401,
+);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders });
   }
 
   try {
-    const { signature, email, device_token } = await req.json();
+    if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
 
-    if (!signature || !email || !device_token) {
-      return new Response(
-        JSON.stringify({ error: "Missing fingerprint data, email, or device token" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    const body = await req.json().catch(() => null);
+    const template = body?.template;
+    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+    const deviceToken = typeof body?.device_token === "string" ? body.device_token : "";
+
+    if (!email || email.length > 254 || !/^\S+@\S+\.\S+$/.test(email) ||
+        !deviceToken || deviceToken.length > 256 || !isTouchTemplate(template)) {
+      return jsonResponse({ error: "Invalid fingerprint request" }, 400);
     }
 
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !serviceRoleKey) return jsonResponse({ error: "Service unavailable" }, 503);
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
 
     // Look up the user by email in profiles
     const { data: profile, error: profileError } = await supabaseAdmin
@@ -33,10 +48,7 @@ Deno.serve(async (req) => {
       .single();
 
     if (profileError || !profile) {
-      return new Response(
-        JSON.stringify({ error: "No account found with this email" }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return deniedResponse();
     }
 
     // Get fingerprint credentials ONLY for this specific user
@@ -47,45 +59,27 @@ Deno.serve(async (req) => {
       .eq("credential_type", "touch_fingerprint");
 
     if (credError || !credentials || credentials.length === 0) {
-      return new Response(
-        JSON.stringify({ error: "No fingerprint registered for this account. Please register one first." }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return deniedResponse();
     }
 
-    // Validate the incoming signature is a real touch capture
-    let incomingFeatures: any;
-    try {
-      incomingFeatures = JSON.parse(atob(signature));
-      if (!incomingFeatures.pointCount || incomingFeatures.pointCount < 10) {
-        throw new Error("Invalid touch data");
-      }
-    } catch {
-      return new Response(
-        JSON.stringify({ error: "Invalid fingerprint data. Please try again." }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    const matchedCredential = credentials.find((credential) => {
+      if (!credential.device_token || !secureEqual(credential.device_token, deviceToken)) return false;
+      const profile = decodeStoredProfile(credential.public_key);
+      return profile ? matchesStoredProfile(template, profile) : false;
+    });
 
-    // Verify device_token matches a stored credential for this user
-    let matched = false;
-    for (const cred of credentials) {
-      if (cred.device_token && cred.device_token === device_token) {
-        matched = true;
-        await supabaseAdmin
-          .from("user_credentials")
-          .update({ last_used_at: new Date().toISOString() })
-          .eq("id", cred.id);
-        break;
-      }
-    }
+    if (!matchedCredential) return deniedResponse();
 
-    if (!matched) {
-      return new Response(
-        JSON.stringify({ error: "Fingerprint not recognized. This device is not registered for this account." }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    await supabaseAdmin
+      .from("user_credentials")
+      .update({ last_used_at: new Date().toISOString() })
+      .eq("id", matchedCredential.id);
+
+    const { data: roleRow } = await supabaseAdmin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", profile.user_id)
+      .maybeSingle();
 
     // Generate a magic link for authenticated session
     const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
@@ -95,33 +89,22 @@ Deno.serve(async (req) => {
 
     if (linkError || !linkData) {
       console.error("Generate link error:", linkError);
-      return new Response(
-        JSON.stringify({ error: "Failed to generate login session" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return jsonResponse({ error: "Failed to generate login session" }, 500);
     }
 
     const tokenHash = linkData.properties?.hashed_token;
     
     if (!tokenHash) {
-      return new Response(
-        JSON.stringify({ error: "Failed to generate auth token" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return jsonResponse({ error: "Failed to generate auth token" }, 500);
     }
 
-    return new Response(
-      JSON.stringify({
-        email: profile.email,
-        token_hash: tokenHash,
-      }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return jsonResponse({
+      email: profile.email,
+      token_hash: tokenHash,
+      role: roleRow?.role ?? null,
+    }, 200);
   } catch (err) {
     console.error("Fingerprint login error:", err);
-    return new Response(
-      JSON.stringify({ error: "Internal server error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return jsonResponse({ error: "Internal server error" }, 500);
   }
 });

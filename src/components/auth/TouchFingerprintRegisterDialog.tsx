@@ -57,9 +57,7 @@ export const TouchFingerprintRegisterDialog = ({
     } else if (step === 'scan3') {
       setStep('processing');
       
-      const combinedData = newScans.flat();
-      
-      const success = await registerFingerprint(userId, combinedData, `${userName}'s Fingerprint`);
+      const success = await registerFingerprint(userId, newScans, `${userName}'s Fingerprint`);
       
       if (success) {
         setStep('success');
