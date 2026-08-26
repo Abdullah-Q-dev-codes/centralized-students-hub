@@ -12,29 +12,45 @@ const getOrCreateDeviceToken = (): string => {
   return token;
 };
 
-const generateFingerprintSignature = (touchData: TouchData[]): string => {
-  const normalizedData = touchData.map(point => ({
-    x: Math.round(point.x * 100) / 100,
-    y: Math.round(point.y * 100) / 100,
-    pressure: Math.round((point.pressure || 0.5) * 100) / 100,
+const buildTouchTemplate = (touchData: TouchData[]) => {
+  if (touchData.length < 20) return null;
+
+  const points = touchData.map((point) => ({
+    x: Math.min(1, Math.max(0, point.x)),
+    y: Math.min(1, Math.max(0, point.y)),
+    pressure: Math.min(1, Math.max(0, point.pressure || 0.5)),
     timestamp: point.timestamp,
   }));
+  const firstPoint = points[0];
+  const lastPoint = points[points.length - 1];
+  if (!firstPoint || !lastPoint) return null;
 
-  const xPoints = normalizedData.map(p => p.x);
-  const yPoints = normalizedData.map(p => p.y);
-  const pressures = normalizedData.map(p => p.pressure);
-  
-  const features = {
-    pointCount: normalizedData.length,
-    avgX: xPoints.reduce((a, b) => a + b, 0) / xPoints.length,
-    avgY: yPoints.reduce((a, b) => a + b, 0) / yPoints.length,
-    avgPressure: pressures.reduce((a, b) => a + b, 0) / pressures.length,
-    duration: normalizedData.length > 0 
-      ? normalizedData[normalizedData.length - 1].timestamp - normalizedData[0].timestamp 
-      : 0,
+  const centroidX = points.reduce((sum, point) => sum + point.x, 0) / points.length;
+  const centroidY = points.reduce((sum, point) => sum + point.y, 0) / points.length;
+  const pathLength = points.slice(1).reduce((sum, point, index) => {
+    const previous = points[index];
+    return sum + Math.hypot(point.x - previous.x, point.y - previous.y);
+  }, 0);
+  const displacement = Math.hypot(lastPoint.x - firstPoint.x, lastPoint.y - firstPoint.y);
+
+  return {
+    version: 2 as const,
+    pointCount: points.length,
+    centroidX,
+    centroidY,
+    spreadX: Math.sqrt(points.reduce((sum, point) => sum + (point.x - centroidX) ** 2, 0) / points.length),
+    spreadY: Math.sqrt(points.reduce((sum, point) => sum + (point.y - centroidY) ** 2, 0) / points.length),
+    averagePressure: points.reduce((sum, point) => sum + point.pressure, 0) / points.length,
+    pathLength,
+    directness: pathLength > 0 ? displacement / pathLength : 0,
+    durationMs: Math.max(0, lastPoint.timestamp - firstPoint.timestamp),
   };
+};
 
-  return btoa(JSON.stringify(features));
+const encodeFingerprintProfile = (scans: TouchData[][]): string | null => {
+  const templates = scans.map(buildTouchTemplate);
+  if (templates.some((template) => template === null)) return null;
+  return btoa(JSON.stringify({ version: 2, templates }));
 };
 
 export interface TouchData {
@@ -54,25 +70,35 @@ export interface FingerprintCredential {
   last_used_at: string | null;
 }
 
+interface FingerprintAuthResult {
+  userId: string;
+  email: string;
+  role: 'admin' | 'teacher' | 'student' | null;
+}
+
 export const useTouchFingerprint = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const registerFingerprint = useCallback(async (
     userId: string,
-    touchData: TouchData[],
+    scans: TouchData[][],
     deviceName?: string
   ): Promise<boolean> => {
     setIsLoading(true);
     setError(null);
 
     try {
-      if (touchData.length < 10) {
-        setError('Not enough touch data captured. Please try again.');
+      if (scans.length !== 3) {
+        setError('Three complete scans are required. Please register again.');
         return false;
       }
 
-      const signature = generateFingerprintSignature(touchData);
+      const signature = encodeFingerprintProfile(scans);
+      if (!signature) {
+        setError('One or more scans were incomplete. Please register again.');
+        return false;
+      }
       const credentialId = crypto.randomUUID();
       const deviceToken = getOrCreateDeviceToken();
 
@@ -106,12 +132,13 @@ export const useTouchFingerprint = () => {
   const authenticateByFingerprint = useCallback(async (
     touchData: TouchData[],
     email: string
-  ): Promise<{ userId: string; email: string } | null> => {
+  ): Promise<FingerprintAuthResult | null> => {
     setIsLoading(true);
     setError(null);
 
     try {
-      if (touchData.length < 10) {
+      const template = buildTouchTemplate(touchData);
+      if (!template) {
         setError('Not enough touch data captured. Please try again.');
         return null;
       }
@@ -121,7 +148,6 @@ export const useTouchFingerprint = () => {
         return null;
       }
 
-      const signature = generateFingerprintSignature(touchData);
       const deviceToken = localStorage.getItem(DEVICE_TOKEN_KEY);
 
       if (!deviceToken) {
@@ -130,7 +156,7 @@ export const useTouchFingerprint = () => {
       }
 
       const { data, error: fnError } = await supabase.functions.invoke('fingerprint-login', {
-        body: { signature, email, device_token: deviceToken },
+        body: { template, email: email.trim().toLowerCase(), device_token: deviceToken },
       });
 
       if (fnError || !data || data.error) {
@@ -154,6 +180,7 @@ export const useTouchFingerprint = () => {
       return {
         userId: authData.session.user.id,
         email: data.email,
+        role: data.role ?? null,
       };
     } catch (err: any) {
       console.error('Authentication error:', err);

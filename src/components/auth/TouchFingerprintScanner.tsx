@@ -67,7 +67,7 @@ export const TouchFingerprintScanner = ({
     
     setTouchData(prev => {
       const newData = [...prev, point];
-      const newProgress = Math.min((newData.length / 40) * 100, 100);
+      const newProgress = Math.min((newData.length / 32) * 100, 100);
       setProgress(newProgress);
       return newData;
     });
@@ -78,7 +78,7 @@ export const TouchFingerprintScanner = ({
     
     setIsPressed(false);
     
-    if (touchData.length >= 10 && progress >= 50) {
+    if (touchData.length >= 20 && progress >= 60) {
       onCapture(touchData);
     } else if (touchData.length > 0) {
       // Reset for another attempt
