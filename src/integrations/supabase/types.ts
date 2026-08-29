@@ -554,6 +554,60 @@ export type Database = {
           },
         ]
       }
+      subject_attendance: {
+        Row: {
+          batch_id: string | null
+          created_at: string
+          date: string
+          id: string
+          is_od: boolean
+          slot_id: number
+          status: string
+          student_id: string
+          subject_name: string
+          updated_at: string
+        }
+        Insert: {
+          batch_id?: string | null
+          created_at?: string
+          date: string
+          id?: string
+          is_od?: boolean
+          slot_id: number
+          status?: string
+          student_id: string
+          subject_name: string
+          updated_at?: string
+        }
+        Update: {
+          batch_id?: string | null
+          created_at?: string
+          date?: string
+          id?: string
+          is_od?: boolean
+          slot_id?: number
+          status?: string
+          student_id?: string
+          subject_name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subject_attendance_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subject_attendance_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subject_marks: {
         Row: {
           created_at: string | null
