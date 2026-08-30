@@ -28,6 +28,8 @@ import {
   AlertCircle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BookOpen } from "lucide-react";
+import { SubjectWiseAttendance } from "@/components/attendance/SubjectWiseAttendance";
 import { CircularProgress } from "@/components/attendance/CircularProgress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -53,6 +55,7 @@ const Attendance = () => {
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
   const [selectedBatchName, setSelectedBatchName] = useState<string>("");
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [isSubjectWiseOpen, setIsSubjectWiseOpen] = useState(false);
   const [periodCount, setPeriodCount] = useState(6);
   const [periodAttendance, setPeriodAttendance] = useState<StudentPeriodAttendance>({});
   
@@ -364,16 +367,38 @@ const Attendance = () => {
             </div>
             
             <div className="flex items-center gap-2">
+              <Dialog open={isSubjectWiseOpen} onOpenChange={setIsSubjectWiseOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="gap-2 border-primary/30 text-primary hover:bg-primary/10" data-readonly-safe="true">
+                    <BookOpen className="h-4 w-4" />
+                    <span className="hidden sm:inline">Subject-wise</span>
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-4xl w-[96vw] max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Subject-wise Attendance - {selectedBatchName}</DialogTitle>
+                  </DialogHeader>
+                  {students && (
+                    <SubjectWiseAttendance
+                      batchId={selectedBatchId!}
+                      batchName={selectedBatchName}
+                      students={students}
+                      selectedDate={selectedDate}
+                    />
+                  )}
+                </DialogContent>
+              </Dialog>
+
               <Dialog open={isTrackingDialogOpen} onOpenChange={setIsTrackingDialogOpen}>
                 <DialogTrigger asChild>
                   <Button variant="outline" size="sm" className="gap-2" data-readonly-safe="true">
                     <BarChart3 className="h-4 w-4" />
-                    <span className="hidden sm:inline">Track</span>
+                    <span className="hidden sm:inline">Overall Attendance</span>
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
                   <DialogHeader>
-                    <DialogTitle>Attendance Tracking - {selectedBatchName}</DialogTitle>
+                    <DialogTitle>Overall Attendance - {selectedBatchName}</DialogTitle>
                   </DialogHeader>
                   <div className="grid gap-4 md:grid-cols-2 mt-4">
                     {students?.map((student) => {
