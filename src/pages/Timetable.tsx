@@ -202,7 +202,7 @@ const Timetable = () => {
     };
 
     fetchTimetable();
-  }, [selectedBatchId, days, timeSlots]);
+  }, [selectedBatchId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const initializeEmptyTimetable = () => {
     const initialData: TimetableEntry[] = [];
