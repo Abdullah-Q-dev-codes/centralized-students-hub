@@ -7,14 +7,15 @@ import { motion } from "framer-motion";
 import {
   Loader2,
   Check,
-  X,
   Clock,
   BookOpen,
-  Sparkles,
   Plus,
   Minus,
   CalendarDays,
   PieChart,
+  UserCheck,
+  UserX,
+  Timer,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CircularProgress } from "@/components/attendance/CircularProgress";
 import { notifyDbError } from "@/lib/dbErrors";
 import type { Student } from "@/types/database.types";
 
@@ -58,12 +60,13 @@ const accents = [
   "from-info/25 to-info/5 text-info",
 ];
 
+const weight = (s: string) => (s === "present" ? 1 : s === "late" ? 0.5 : 0);
+
 export const SubjectWiseAttendance = ({ batchId, batchName, students, selectedDate }: Props) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const dateKey = format(selectedDate, "yyyy-MM-dd");
 
-  // Map JS weekday (Sun=0) → timetable day id (Mon = 1 ... Sat = 6)
   const weekdayIndex = selectedDate.getDay();
   const timetableDayId = weekdayIndex === 0 ? 7 : weekdayIndex;
   const isSunday = weekdayIndex === 0;
@@ -72,6 +75,7 @@ export const SubjectWiseAttendance = ({ batchId, batchName, students, selectedDa
   const [extraPeriods, setExtraPeriods] = useState<PeriodDef[]>([]);
   const [odDialogOpen, setOdDialogOpen] = useState(false);
   const [odName, setOdName] = useState("OD");
+  const [activeSlot, setActiveSlot] = useState<number | null>(null);
 
   // Timetable for the day
   const { data: slots, isLoading: loadingSlots } = useQuery({
@@ -95,6 +99,19 @@ export const SubjectWiseAttendance = ({ batchId, batchName, students, selectedDa
     () => [...(slots || []), ...extraPeriods],
     [slots, extraPeriods]
   );
+
+  useEffect(() => {
+    if (!periods.length) {
+      setActiveSlot(null);
+      return;
+    }
+    if (activeSlot === null || !periods.some((p) => p.slotId === activeSlot)) {
+      setActiveSlot(periods[0].slotId);
+    }
+  }, [periods, activeSlot]);
+
+  const activePeriod = periods.find((p) => p.slotId === activeSlot) || null;
+  const activeIndex = periods.findIndex((p) => p.slotId === activeSlot);
 
   // Existing saved records for the date
   const { data: saved } = useQuery({
@@ -120,7 +137,9 @@ export const SubjectWiseAttendance = ({ batchId, batchName, students, selectedDa
     const odRows = (saved || []).filter((r) => r.is_od);
     if (odRows.length) {
       const uniq = new Map<number, PeriodDef>();
-      odRows.forEach((r) => uniq.set(r.slot_id, { slotId: r.slot_id, subject: r.subject_name, isOd: true }));
+      odRows.forEach((r) =>
+        uniq.set(r.slot_id, { slotId: r.slot_id, subject: r.subject_name, isOd: true })
+      );
       setExtraPeriods(Array.from(uniq.values()).sort((a, b) => a.slotId - b.slotId));
     } else {
       setExtraPeriods([]);
@@ -144,7 +163,17 @@ export const SubjectWiseAttendance = ({ batchId, batchName, students, selectedDa
   const toggle = (studentId: string, slotId: number) => {
     setMarks((prev) => ({
       ...prev,
-      [studentId]: { ...(prev[studentId] || {}), [slotId]: nextStatus(prev[studentId]?.[slotId] ?? null) },
+      [studentId]: {
+        ...(prev[studentId] || {}),
+        [slotId]: nextStatus(prev[studentId]?.[slotId] ?? null),
+      },
+    }));
+  };
+
+  const setStatus = (studentId: string, slotId: number, status: Status) => {
+    setMarks((prev) => ({
+      ...prev,
+      [studentId]: { ...(prev[studentId] || {}), [slotId]: status },
     }));
   };
 
@@ -165,10 +194,9 @@ export const SubjectWiseAttendance = ({ batchId, batchName, students, selectedDa
 
   const confirmExtraPeriod = () => {
     const maxSlot = periods.reduce((m, p) => Math.max(m, p.slotId), 0);
-    setExtraPeriods((prev) => [
-      ...prev,
-      { slotId: maxSlot + 1, subject: odName.trim() || "OD", isOd: true },
-    ]);
+    const slotId = maxSlot + 1;
+    setExtraPeriods((prev) => [...prev, { slotId, subject: odName.trim() || "OD", isOd: true }]);
+    setActiveSlot(slotId);
     setOdDialogOpen(false);
   };
 
@@ -199,50 +227,90 @@ export const SubjectWiseAttendance = ({ batchId, batchName, students, selectedDa
         .from("subject_attendance")
         .upsert(rows, { onConflict: "student_id,date,slot_id" });
       if (error) throw error;
+      return rows.length;
     },
-    onSuccess: () => {
+    onSuccess: (count) => {
       queryClient.invalidateQueries({ queryKey: ["subject-attendance"] });
       queryClient.invalidateQueries({ queryKey: ["subject-attendance-all"] });
       toast({
-        title: "Subject attendance saved",
+        title: `Saved ${count} entries`,
         description: `${format(selectedDate, "EEEE, MMMM d")} · ${batchName}`,
       });
     },
-    onError: (e) => notifyDbError(e, "save subject attendance"),
+    onError: (e: any) => {
+      if (e?.message === "Nothing marked yet") {
+        toast({
+          title: "Nothing to save",
+          description: "Mark at least one student before saving.",
+          variant: "destructive",
+        });
+        return;
+      }
+      notifyDbError(e, "save subject attendance");
+    },
   });
 
-  const markedCount = students.filter((s) =>
-    periods.some((p) => marks[s.id]?.[p.slotId])
-  ).length;
+  const slotMarked = (slotId: number) =>
+    students.filter((s) => marks[s.id]?.[slotId]).length;
+
+  const markedCount = students.filter((s) => periods.some((p) => marks[s.id]?.[p.slotId])).length;
+
+  const subjects = useMemo(() => {
+    const set = new Set<string>();
+    periods.forEach((p) => set.add(p.subject));
+    (allRecords || []).forEach((r) => set.add(r.subject_name));
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [periods, allRecords]);
 
   const subjectStats = useMemo(() => {
     const map = new Map<string, { total: number; present: number }>();
     (allRecords || []).forEach((r) => {
       const cur = map.get(r.subject_name) || { total: 0, present: 0 };
       cur.total += 1;
-      if (r.status === "present") cur.present += 1;
-      else if (r.status === "late") cur.present += 0.5;
+      cur.present += weight(r.status);
       map.set(r.subject_name, cur);
     });
     return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
   }, [allRecords]);
 
-  const studentSubjectPct = (studentId: string, subject: string) => {
-    const recs = (allRecords || []).filter(
-      (r) => r.student_id === studentId && r.subject_name === subject
-    );
-    if (!recs.length) return null;
-    const present = recs.reduce(
-      (sum, r) => sum + (r.status === "present" ? 1 : r.status === "late" ? 0.5 : 0),
-      0
-    );
-    return Math.round((present / recs.length) * 100);
-  };
+  const studentStats = useMemo(() => {
+    const map = new Map<
+      string,
+      { totalHours: number; presentHours: number; subjects: Map<string, { t: number; p: number }> }
+    >();
+    (allRecords || []).forEach((r) => {
+      const cur =
+        map.get(r.student_id) || { totalHours: 0, presentHours: 0, subjects: new Map() };
+      cur.totalHours += 1;
+      cur.presentHours += weight(r.status);
+      const sub = cur.subjects.get(r.subject_name) || { t: 0, p: 0 };
+      sub.t += 1;
+      sub.p += weight(r.status);
+      cur.subjects.set(r.subject_name, sub);
+      map.set(r.student_id, cur);
+    });
+    return map;
+  }, [allRecords]);
+
+  const todayStats = useMemo(() => {
+    let present = 0;
+    let absent = 0;
+    let late = 0;
+    students.forEach((s) => {
+      periods.forEach((p) => {
+        const st = marks[s.id]?.[p.slotId];
+        if (st === "present") present++;
+        else if (st === "absent") absent++;
+        else if (st === "late") late++;
+      });
+    });
+    return { present, absent, late };
+  }, [marks, students, periods]);
 
   return (
     <div className="space-y-5">
       {/* Day banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 p-5 aurora-bg">
+      <div className="relative overflow-hidden rounded-3xl border border-white/10 p-5 aurora-bg">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10" />
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -250,7 +318,7 @@ export const SubjectWiseAttendance = ({ batchId, batchName, students, selectedDa
               <CalendarDays className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <p className="text-xs uppercase tracking-widest text-muted-foreground">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                 Subject-wise attendance
               </p>
               <h3 className="text-xl font-bold gradient-text">
@@ -278,7 +346,7 @@ export const SubjectWiseAttendance = ({ batchId, batchName, students, selectedDa
             <BookOpen className="h-4 w-4" /> Mark
           </TabsTrigger>
           <TabsTrigger value="insights" className="gap-2 text-sm">
-            <PieChart className="h-4 w-4" /> Insights
+            <PieChart className="h-4 w-4" /> Tracking
           </TabsTrigger>
         </TabsList>
 
@@ -288,7 +356,7 @@ export const SubjectWiseAttendance = ({ batchId, batchName, students, selectedDa
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
             </div>
           ) : periods.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border p-8 text-center">
+            <div className="rounded-3xl border border-dashed border-border p-8 text-center">
               <BookOpen className="h-10 w-10 mx-auto mb-3 text-muted-foreground opacity-50" />
               <p className="text-sm text-muted-foreground">
                 {isSunday
@@ -304,39 +372,158 @@ export const SubjectWiseAttendance = ({ batchId, batchName, students, selectedDa
             </div>
           ) : (
             <>
-              {/* Subject chips */}
-              <div className="flex flex-wrap gap-2">
-                {periods.map((p, i) => (
-                  <div
-                    key={p.slotId}
-                    className={cn(
-                      "rounded-xl border border-white/10 bg-gradient-to-br px-3 py-2",
-                      accents[i % accents.length]
-                    )}
-                  >
-                    <p className="text-[10px] uppercase tracking-wider opacity-70">
-                      P{i + 1} {p.isOd && "· OD"}
-                    </p>
-                    <p className="text-sm font-semibold text-foreground">{p.subject}</p>
-                    <div className="mt-1.5 flex gap-1">
+              {/* Subject selector — common for all students */}
+              <div className="space-y-2">
+                <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground px-1">
+                  Select period / subject
+                </p>
+                <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+                  {periods.map((p, i) => {
+                    const active = p.slotId === activeSlot;
+                    return (
                       <button
-                        onClick={() => markColumn(p.slotId, "present")}
-                        className="rounded-md bg-green-500/15 px-2 py-0.5 text-[10px] font-medium text-green-400 hover:bg-green-500/25"
+                        key={p.slotId}
+                        onClick={() => setActiveSlot(p.slotId)}
+                        className={cn(
+                          "shrink-0 rounded-2xl border px-4 py-2.5 text-left transition-all",
+                          active
+                            ? "border-primary/60 bg-gradient-to-br from-primary/25 to-accent/10 shadow-lg shadow-primary/10"
+                            : "border-border bg-secondary/30 hover:border-primary/40"
+                        )}
                       >
-                        All P
+                        <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                          P{i + 1} {p.isOd && "· OD"}
+                        </p>
+                        <p className="text-sm font-semibold text-foreground max-w-[130px] truncate">
+                          {p.subject}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">
+                          {slotMarked(p.slotId)}/{students.length} marked
+                        </p>
                       </button>
-                      <button
-                        onClick={() => markColumn(p.slotId, "absent")}
-                        className="rounded-md bg-red-500/15 px-2 py-0.5 text-[10px] font-medium text-red-400 hover:bg-red-500/25"
-                      >
-                        All A
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-xl border border-border bg-secondary/30 px-4 py-2.5">
+              {/* Active subject header */}
+              {activePeriod && (
+                <div
+                  className={cn(
+                    "rounded-3xl border border-white/10 bg-gradient-to-br p-4",
+                    accents[Math.max(activeIndex, 0) % accents.length]
+                  )}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-[0.2em] opacity-70">
+                        Period {activeIndex + 1} {activePeriod.isOd && "· OD"}
+                      </p>
+                      <h4 className="text-lg font-bold text-foreground">{activePeriod.subject}</h4>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 gap-1.5 border-green-500/40 text-green-400"
+                        onClick={() => markColumn(activePeriod.slotId, "present")}
+                      >
+                        <UserCheck className="h-3.5 w-3.5" /> All present
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 gap-1.5 border-red-500/40 text-red-400"
+                        onClick={() => markColumn(activePeriod.slotId, "absent")}
+                      >
+                        <UserX className="h-3.5 w-3.5" /> All absent
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl bg-background/40 py-2">
+                      <p className="text-lg font-bold text-green-400">{todayStats.present}</p>
+                      <p className="text-[10px] text-muted-foreground">Present today</p>
+                    </div>
+                    <div className="rounded-xl bg-background/40 py-2">
+                      <p className="text-lg font-bold text-red-400">{todayStats.absent}</p>
+                      <p className="text-[10px] text-muted-foreground">Absent today</p>
+                    </div>
+                    <div className="rounded-xl bg-background/40 py-2">
+                      <p className="text-lg font-bold text-yellow-400">{todayStats.late}</p>
+                      <p className="text-[10px] text-muted-foreground">Late today</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Students one by one for the selected subject */}
+              {activePeriod && (
+                <div className="rounded-3xl border border-border overflow-hidden divide-y divide-border">
+                  {students.map((s, idx) => {
+                    const st = marks[s.id]?.[activePeriod.slotId] ?? null;
+                    const stats = studentStats.get(s.id);
+                    const sub = stats?.subjects.get(activePeriod.subject);
+                    const pct = sub && sub.t > 0 ? Math.round((sub.p / sub.t) * 100) : null;
+                    return (
+                      <motion.div
+                        key={s.id}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: Math.min(idx * 0.02, 0.3) }}
+                        className="flex items-center gap-3 p-3 hover:bg-secondary/20 transition-colors"
+                      >
+                        <div className="h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-primary/25 to-accent/20 flex items-center justify-center text-sm font-semibold text-primary">
+                          {s.full_name.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium text-foreground truncate">{s.full_name}</p>
+                          <p className="text-[11px] text-muted-foreground font-mono">
+                            {s.roll_number}
+                            {pct !== null && (
+                              <span
+                                className={cn(
+                                  "ml-2",
+                                  pct >= 75
+                                    ? "text-green-400"
+                                    : pct >= 50
+                                    ? "text-yellow-400"
+                                    : "text-red-400"
+                                )}
+                              >
+                                {pct}% in this subject
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 gap-1.5">
+                          {(["present", "absent", "late"] as const).map((v) => (
+                            <button
+                              key={v}
+                              onClick={() => setStatus(s.id, activePeriod.slotId, st === v ? null : v)}
+                              className={cn(
+                                "h-10 w-10 rounded-xl text-xs font-bold transition-all",
+                                st === v && v === "present" &&
+                                  "bg-green-500 text-white shadow-lg shadow-green-500/25",
+                                st === v && v === "absent" &&
+                                  "bg-red-500 text-white shadow-lg shadow-red-500/25",
+                                st === v && v === "late" &&
+                                  "bg-yellow-500 text-white shadow-lg shadow-yellow-500/25",
+                                st !== v &&
+                                  "bg-secondary border border-border text-muted-foreground hover:border-primary/50"
+                              )}
+                            >
+                              {v === "present" ? "P" : v === "absent" ? "A" : "L"}
+                            </button>
+                          ))}
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between rounded-2xl border border-border bg-secondary/30 px-4 py-2.5">
                 <span className="text-sm text-muted-foreground">Extra / OD periods</span>
                 <div className="flex items-center gap-2">
                   <Button
@@ -360,54 +547,6 @@ export const SubjectWiseAttendance = ({ batchId, batchName, students, selectedDa
                 </div>
               </div>
 
-              {/* Student rows */}
-              <div className="rounded-2xl border border-border overflow-hidden divide-y divide-border">
-                {students.map((s, idx) => (
-                  <motion.div
-                    key={s.id}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: Math.min(idx * 0.02, 0.4) }}
-                    className="p-3 hover:bg-secondary/20 transition-colors"
-                  >
-                    <div className="flex items-center gap-3 mb-2">
-                      <div className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-br from-primary/25 to-accent/20 flex items-center justify-center text-sm font-semibold text-primary">
-                        {s.full_name.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-medium text-foreground truncate">{s.full_name}</p>
-                        <p className="text-[11px] text-muted-foreground font-mono">{s.roll_number}</p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {periods.map((p, i) => {
-                        const st = marks[s.id]?.[p.slotId] ?? null;
-                        return (
-                          <button
-                            key={p.slotId}
-                            onClick={() => toggle(s.id, p.slotId)}
-                            title={p.subject}
-                            className={cn(
-                              "h-11 min-w-[64px] rounded-xl px-2 text-[11px] font-semibold transition-all flex flex-col items-center justify-center gap-0.5",
-                              st === "present" && "bg-green-500 text-white shadow-lg shadow-green-500/20",
-                              st === "absent" && "bg-red-500 text-white shadow-lg shadow-red-500/20",
-                              st === "late" && "bg-yellow-500 text-white shadow-lg shadow-yellow-500/20",
-                              st === null &&
-                                "bg-secondary border border-border text-muted-foreground hover:border-primary/50"
-                            )}
-                          >
-                            <span className="truncate max-w-[60px]">{p.subject}</span>
-                            <span className="opacity-80">
-                              {st === "present" ? "P" : st === "absent" ? "A" : st === "late" ? "L" : `P${i + 1}`}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-
               <Button
                 className="w-full h-12 gap-2 btn-premium text-primary-foreground"
                 onClick={() => save.mutate()}
@@ -426,7 +565,7 @@ export const SubjectWiseAttendance = ({ batchId, batchName, students, selectedDa
 
         <TabsContent value="insights" className="mt-4 space-y-4">
           {subjectStats.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            <div className="rounded-3xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
               No subject attendance recorded yet.
             </div>
           ) : (
@@ -438,52 +577,94 @@ export const SubjectWiseAttendance = ({ batchId, batchName, students, selectedDa
                     <div
                       key={subject}
                       className={cn(
-                        "rounded-2xl border border-white/10 bg-gradient-to-br p-4",
+                        "rounded-3xl border border-white/10 bg-gradient-to-br p-4",
                         accents[i % accents.length]
                       )}
                     >
                       <p className="text-sm font-semibold text-foreground truncate">{subject}</p>
                       <p className="text-3xl font-bold mt-1">{pct}%</p>
-                      <p className="text-[11px] text-muted-foreground">{v.total} entries</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {v.present}h / {v.total}h
+                      </p>
                     </div>
                   );
                 })}
               </div>
 
-              <div className="rounded-2xl border border-border overflow-hidden divide-y divide-border">
-                {students.map((s) => (
-                  <div key={s.id} className="p-3">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Sparkles className="h-3.5 w-3.5 text-primary" />
-                      <p className="font-medium text-foreground text-sm">{s.full_name}</p>
-                      <span className="text-[11px] text-muted-foreground font-mono">
-                        {s.roll_number}
-                      </span>
+              <div className="space-y-3">
+                {students.map((s) => {
+                  const stats = studentStats.get(s.id);
+                  const total = stats?.totalHours ?? 0;
+                  const present = stats?.presentHours ?? 0;
+                  const pct = total > 0 ? (present / total) * 100 : 0;
+                  return (
+                    <div
+                      key={s.id}
+                      className="rounded-3xl border border-border bg-card/60 p-4 space-y-3"
+                    >
+                      <div className="flex items-center gap-3">
+                        <CircularProgress percentage={pct} size={68} />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-foreground truncate">{s.full_name}</p>
+                          <p className="text-[11px] text-muted-foreground font-mono">
+                            {s.roll_number}
+                          </p>
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            <Badge variant="outline" className="gap-1 text-[10px]">
+                              <Timer className="h-3 w-3" /> {total}h total
+                            </Badge>
+                            <Badge
+                              variant="outline"
+                              className="gap-1 text-[10px] border-green-500/40 text-green-400"
+                            >
+                              <Clock className="h-3 w-3" /> {present}h present
+                            </Badge>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        {subjects.map((subject) => {
+                          const sub = stats?.subjects.get(subject);
+                          if (!sub || sub.t === 0) return null;
+                          const sp = Math.round((sub.p / sub.t) * 100);
+                          return (
+                            <div key={subject} className="space-y-1">
+                              <div className="flex items-center justify-between text-[11px]">
+                                <span className="text-muted-foreground truncate">{subject}</span>
+                                <span
+                                  className={cn(
+                                    "font-semibold",
+                                    sp >= 75
+                                      ? "text-green-400"
+                                      : sp >= 50
+                                      ? "text-yellow-400"
+                                      : "text-red-400"
+                                  )}
+                                >
+                                  {sub.p}h / {sub.t}h · {sp}%
+                                </span>
+                              </div>
+                              <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
+                                <div
+                                  className={cn(
+                                    "h-full rounded-full transition-all",
+                                    sp >= 75
+                                      ? "bg-green-500"
+                                      : sp >= 50
+                                      ? "bg-yellow-500"
+                                      : "bg-red-500"
+                                  )}
+                                  style={{ width: `${sp}%` }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {subjectStats.map(([subject]) => {
-                        const pct = studentSubjectPct(s.id, subject);
-                        if (pct === null) return null;
-                        return (
-                          <Badge
-                            key={subject}
-                            variant="outline"
-                            className={cn(
-                              "text-[11px]",
-                              pct >= 75
-                                ? "border-green-500/40 text-green-400"
-                                : pct >= 50
-                                ? "border-yellow-500/40 text-yellow-400"
-                                : "border-red-500/40 text-red-400"
-                            )}
-                          >
-                            {subject}: {pct}%
-                          </Badge>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </>
           )}
