@@ -151,7 +151,9 @@ const Login = () => {
                 <div className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-[hsl(var(--gold))] shadow-lg shadow-[hsl(var(--gold))]/60 animate-pulse" />
               </div>
             </div>
-            <h1 className="text-4xl sm:text-5xl font-bold gradient-text-rainbow mb-1.5 tracking-tight">EduTrack</h1>
+            <h1 className="text-4xl sm:text-5xl font-bold gradient-text-rainbow mb-1.5 tracking-tight">
+              EduTrack<span className="sr-only"> — Student Management System</span>
+            </h1>
             <p className="text-muted-foreground text-sm flex items-center justify-center gap-2">
               <span className="h-px w-8 bg-gradient-to-r from-transparent to-primary/40" />
               Student Management System
