@@ -196,6 +196,7 @@ const Index = () => {
               <h1 className="text-[2.1rem] leading-tight sm:text-5xl font-bold tracking-tight">
                 <span className="gradient-text">{getGreeting()}</span>
                 <span className="text-foreground">.</span>
+                <span className="sr-only"> EduTrack Dashboard — Student Management System</span>
               </h1>
               <p className="text-muted-foreground text-base sm:text-lg flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-[hsl(var(--gold))] shrink-0" />

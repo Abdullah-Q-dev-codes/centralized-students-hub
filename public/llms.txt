@@ -1,0 +1,8 @@
+# EduTrack
+
+> EduTrack is a student management system for MCA batches: attendance, marks, semester results, timetables and student records.
+
+## Pages
+
+- [Dashboard](/): Overview of students, batches and today's attendance.
+- [Sign in](/login): Access for admins, teachers and students.

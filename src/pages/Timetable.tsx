@@ -454,6 +454,7 @@ const Timetable = () => {
                   variant="ghost" 
                   size="icon"
                   onClick={() => setSelectedBatchId(null)}
+                  aria-label="Back to batch list"
                   className="rounded-xl"
                 >
                   <ArrowLeft className="h-5 w-5" />
@@ -498,22 +499,22 @@ const Timetable = () => {
                       <div className="flex items-center gap-4">
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-medium text-muted-foreground">Periods:</span>
-                          <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" onClick={removePeriod} disabled={timeSlots.length <= 1}>
+                          <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" aria-label="Remove a period" onClick={removePeriod} disabled={timeSlots.length <= 1}>
                             <Minus className="h-4 w-4" />
                           </Button>
                           <span className="w-8 text-center font-semibold">{timeSlots.length}</span>
-                          <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" onClick={addPeriod}>
+                          <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" aria-label="Add a period" onClick={addPeriod}>
                             <Plus className="h-4 w-4" />
                           </Button>
                         </div>
                         <Separator orientation="vertical" className="h-8" />
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-medium text-muted-foreground">Days:</span>
-                          <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" onClick={removeDay} disabled={days.length <= 1}>
+                          <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" aria-label="Remove a day" onClick={removeDay} disabled={days.length <= 1}>
                             <Minus className="h-4 w-4" />
                           </Button>
                           <span className="w-8 text-center font-semibold">{days.length}</span>
-                          <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" onClick={addDay}>
+                          <Button variant="outline" size="icon" className="h-8 w-8 rounded-lg" aria-label="Add a day" onClick={addDay}>
                             <Plus className="h-4 w-4" />
                           </Button>
                         </div>
@@ -561,10 +562,10 @@ const Timetable = () => {
                                         className="h-8 text-center text-sm w-28"
                                         autoFocus
                                       />
-                                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => saveSlotEdit(slot.id)}>
+                                      <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Save period time" onClick={() => saveSlotEdit(slot.id)}>
                                         <Check className="h-3 w-3 text-green-600" />
                                       </Button>
-                                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditingSlot(null)}>
+                                      <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Cancel editing period" onClick={() => setEditingSlot(null)}>
                                         <X className="h-3 w-3 text-red-600" />
                                       </Button>
                                     </div>
@@ -594,10 +595,10 @@ const Timetable = () => {
                                         className="h-8 text-sm w-24"
                                         autoFocus
                                       />
-                                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => saveDayEdit(day.id)}>
+                                      <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Save day name" onClick={() => saveDayEdit(day.id)}>
                                         <Check className="h-3 w-3 text-green-600" />
                                       </Button>
-                                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditingDay(null)}>
+                                      <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Cancel editing day" onClick={() => setEditingDay(null)}>
                                         <X className="h-3 w-3 text-red-600" />
                                       </Button>
                                     </div>
@@ -723,6 +724,7 @@ const Timetable = () => {
                                   <Button
                                     variant="ghost"
                                     size="icon"
+                                    aria-label="Delete notice"
                                     className="h-8 w-8 text-muted-foreground hover:text-destructive"
                                     onClick={() => {
                                       setNoticeToDelete(notice);

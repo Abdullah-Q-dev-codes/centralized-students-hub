@@ -397,6 +397,7 @@ const Attendance = () => {
                 variant="ghost"
                 size="icon"
                 onClick={() => setSelectedBatchId(null)}
+                aria-label="Back to batch list"
                 className="shrink-0"
                 data-readonly-safe="true"
               >
