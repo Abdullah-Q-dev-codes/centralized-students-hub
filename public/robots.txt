@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /auth-management
+Disallow: /add-student
+Disallow: /edit-student/
