@@ -454,6 +454,7 @@ const Timetable = () => {
                   variant="ghost" 
                   size="icon"
                   onClick={() => setSelectedBatchId(null)}
+                  aria-label="Back to batch list"
                   className="rounded-xl"
                 >
                   <ArrowLeft className="h-5 w-5" />
