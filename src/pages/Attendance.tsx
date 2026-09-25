@@ -22,6 +22,7 @@ import {
   AlertCircle,
   BookOpen,
   Plus,
+  Minus,
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -77,6 +78,16 @@ const nextStatus = (s: PeriodStatus): PeriodStatus =>
 
 const weight = (s: PeriodStatus) => (s === "present" ? 1 : s === "late" ? 0.5 : 0);
 
+const DAYS = [
+  { id: 1, name: "Monday" },
+  { id: 2, name: "Tuesday" },
+  { id: 3, name: "Wednesday" },
+  { id: 4, name: "Thursday" },
+  { id: 5, name: "Friday" },
+  { id: 6, name: "Saturday" },
+  { id: 7, name: "Sunday" },
+];
+
 const Attendance = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -87,9 +98,7 @@ const Attendance = () => {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [isSubjectWiseOpen, setIsSubjectWiseOpen] = useState(false);
   const [periodAttendance, setPeriodAttendance] = useState<StudentPeriodAttendance>({});
-  const [extraPeriods, setExtraPeriods] = useState<PeriodDef[]>([]);
-  const [extraOpen, setExtraOpen] = useState(false);
-  const [extraSubject, setExtraSubject] = useState<string>("");
+  const [periodCount, setPeriodCount] = useState(6);
 
   const dateKey = format(selectedDate, "yyyy-MM-dd");
   const weekday = selectedDate.getDay();
@@ -117,15 +126,18 @@ const Attendance = () => {
   // Subjects configured for the batch (used for extra / OD periods)
   const { data: batchSubjects } = useBatchSubjects(selectedBatchId);
 
-  // The day's timetable — this is what attendance is locked to
+  // Day whose timetable drives the subjects (defaults to the selected date's weekday)
+  const [viewDay, setViewDay] = useState<number>(timetableDayId);
+  useEffect(() => setViewDay(timetableDayId), [timetableDayId]);
+
   const { data: daySlots, isLoading: loadingSlots } = useQuery({
-    queryKey: ["timetable-day", selectedBatchId, timetableDayId],
+    queryKey: ["timetable-day", selectedBatchId, viewDay],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("timetable")
         .select("slot_id, subject")
         .eq("batch_id", selectedBatchId!)
-        .eq("day_id", timetableDayId)
+        .eq("day_id", viewDay)
         .order("slot_id");
       if (error) throw error;
       return (data || [])
@@ -135,15 +147,24 @@ const Attendance = () => {
     enabled: !!selectedBatchId,
   });
 
+  // Period count follows the day's timetable, adjustable with +/-
+  useEffect(() => {
+    if (daySlots) setPeriodCount(Math.max(daySlots.length, 1));
+  }, [daySlots]);
+
+  // Period N -> Nth scheduled subject of the day, extra periods become OD
   const periods: PeriodDef[] = useMemo(
-    () => [...(daySlots || []), ...extraPeriods],
-    [daySlots, extraPeriods]
+    () =>
+      Array.from({ length: periodCount }, (_, i) => {
+        const s = daySlots?.[i];
+        return { slotId: i + 1, subject: s?.subject || "OD", isOd: !s };
+      }),
+    [daySlots, periodCount]
   );
 
   // Reset marks when the date / batch changes
   useEffect(() => {
     setPeriodAttendance({});
-    setExtraPeriods([]);
   }, [dateKey, selectedBatchId]);
 
   // Existing subject-wise records for the day (so edits reload)
@@ -164,16 +185,13 @@ const Attendance = () => {
   useEffect(() => {
     if (!savedDay?.length) return;
     const marks: StudentPeriodAttendance = {};
-    const extras: PeriodDef[] = [];
-    const known = new Set((daySlots || []).map((s) => s.slotId));
+    let maxSlot = 0;
     savedDay.forEach((r: any) => {
       (marks[r.student_id] ||= {})[r.slot_id] = r.status as PeriodStatus;
-      if (!known.has(r.slot_id) && !extras.some((e) => e.slotId === r.slot_id)) {
-        extras.push({ slotId: r.slot_id, subject: r.subject_name, isOd: !!r.is_od });
-      }
+      maxSlot = Math.max(maxSlot, r.slot_id);
     });
     setPeriodAttendance(marks);
-    if (extras.length) setExtraPeriods(extras);
+    setPeriodCount((c) => Math.max(c, maxSlot));
   }, [savedDay, daySlots]);
 
   // All attendance for overall stats
@@ -235,16 +253,6 @@ const Attendance = () => {
   const countFor = (studentId: string, status: PeriodStatus) =>
     periods.filter((p) => (periodAttendance[studentId]?.[p.slotId] ?? null) === status).length;
 
-  const addExtraPeriod = () => {
-    if (!extraSubject) return;
-    const maxSlot = Math.max(0, ...periods.map((p) => p.slotId));
-    setExtraPeriods((prev) => [
-      ...prev,
-      { slotId: maxSlot + 1, subject: extraSubject, isOd: extraSubject === "OD" },
-    ]);
-    setExtraSubject("");
-    setExtraOpen(false);
-  };
 
   const saveAttendance = useMutation({
     mutationFn: async () => {
@@ -348,7 +356,6 @@ const Attendance = () => {
     setSelectedBatchId(batchId);
     setSelectedBatchName(batchName);
     setPeriodAttendance({});
-    setExtraPeriods([]);
   };
 
   if (!selectedBatchId) {
@@ -501,34 +508,23 @@ const Attendance = () => {
             </div>
           </div>
 
-          {/* Day banner */}
-          <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-r from-primary/15 via-accent/10 to-transparent p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Attendance for</p>
-                <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-                  {format(selectedDate, "EEEE, MMMM d, yyyy")}
-                </h2>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {isToday && <Badge className="bg-success/20 text-success border-0">Today</Badge>}
-                  <Badge variant="secondary" className="gap-1">
-                    <Clock className="h-3 w-3" /> Day {timetableDayId} timetable
-                  </Badge>
-                  <Badge variant="secondary" className="gap-1">
-                    <BookOpen className="h-3 w-3" /> {periods.length} periods
-                  </Badge>
-                </div>
-              </div>
-
+          {/* Date + Attendance For */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-border/60 bg-card p-4">
+              <h3 className="font-semibold text-foreground flex items-center gap-2 mb-3">
+                <CalendarDays className="h-4 w-4 text-success" /> Select Date
+              </h3>
               <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" className="h-11 gap-2 rounded-xl" data-readonly-safe="true">
-                    <CalendarDays className="h-4 w-4" />
-                    Change date
+                  <Button variant="outline" className="w-full h-11 justify-between rounded-xl" data-readonly-safe="true">
+                    <span className="flex items-center gap-2">
+                      <CalendarDays className="h-4 w-4" />
+                      {format(selectedDate, "EEEE, MMMM d, yyyy")}
+                    </span>
                     <ChevronDown className="h-4 w-4 opacity-60" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="end">
+                <PopoverContent className="w-auto p-0" align="start">
                   <Calendar
                     mode="single"
                     selected={selectedDate}
@@ -542,105 +538,101 @@ const Attendance = () => {
                 </PopoverContent>
               </Popover>
             </div>
+            <div className="rounded-2xl border border-border/60 bg-card p-4">
+              <h3 className="font-semibold text-foreground flex items-center gap-2 mb-3">
+                <Clock className="h-4 w-4 text-success" /> Attendance For
+              </h3>
+              <div className="rounded-xl bg-secondary/40 py-4 text-center">
+                <p className="text-3xl font-bold text-foreground">{format(selectedDate, "d")}</p>
+                <p className="text-sm text-muted-foreground">{format(selectedDate, "EEEE, MMMM yyyy")}</p>
+                {isToday && <Badge className="mt-2 bg-success/20 text-success border-0">Today</Badge>}
+              </div>
+            </div>
           </div>
 
-          {/* Period strip */}
+          {/* Periods counter */}
           <div className="rounded-2xl border border-border/60 bg-card p-4">
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <h3 className="font-semibold text-foreground flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" />
-                Today's periods
-              </h3>
-              <Dialog open={extraOpen} onOpenChange={setExtraOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="outline" size="sm" className="gap-1.5 rounded-xl">
-                    <Plus className="h-4 w-4" /> Extra period
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-sm w-[92vw] rounded-2xl">
-                  <DialogHeader>
-                    <DialogTitle>Add an extra period</DialogTitle>
-                    <DialogDescription>Choose which subject this extra hour belongs to.</DialogDescription>
-                  </DialogHeader>
-                  <Select value={extraSubject} onValueChange={setExtraSubject}>
-                    <SelectTrigger className="h-11 rounded-xl" style={{ fontSize: "16px" }}>
-                      <SelectValue placeholder="Select subject" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-popover z-50">
-                      {(batchSubjects || []).map((s) => (
-                        <SelectItem key={s.id} value={s.name}>
-                          {s.name}
-                        </SelectItem>
-                      ))}
-                      <SelectItem value="OD">OD (On Duty)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Button onClick={addExtraPeriod} disabled={!extraSubject} className="rounded-xl w-full">
-                    Add period
-                  </Button>
-                </DialogContent>
-              </Dialog>
+            <h3 className="font-semibold text-foreground flex items-center gap-2 mb-3">
+              <Users className="h-4 w-4 text-success" /> Periods
+            </h3>
+            <div className="rounded-xl bg-secondary/40 py-4 flex items-center justify-center gap-6">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-10 w-10 rounded-full"
+                aria-label="Remove period"
+                onClick={() => setPeriodCount((c) => Math.max(1, c - 1))}
+              >
+                <Minus className="h-4 w-4" />
+              </Button>
+              <div className="text-center">
+                <p className="text-3xl font-bold text-foreground">{periodCount}</p>
+                <p className="text-xs text-muted-foreground">Periods</p>
+              </div>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-10 w-10 rounded-full"
+                aria-label="Add period"
+                onClick={() => setPeriodCount((c) => Math.min(12, c + 1))}
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
             </div>
+          </div>
 
+          {/* Subjects of the day + day picker */}
+          <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <h3 className="font-semibold text-foreground flex items-center gap-2">
+                <BookOpen className="h-4 w-4 text-primary" /> Subjects
+              </h3>
+              <Select value={String(viewDay)} onValueChange={(v) => setViewDay(Number(v))}>
+                <SelectTrigger className="h-10 w-[160px] rounded-xl" style={{ fontSize: "16px" }} data-readonly-safe="true">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-popover z-50">
+                  {DAYS.map((d) => (
+                    <SelectItem key={d.id} value={String(d.id)}>
+                      {d.name}{d.id === timetableDayId ? " (selected date)" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             {loadingSlots ? (
-              <div className="py-6 flex justify-center">
-                <Loader2 className="h-5 w-5 animate-spin text-primary" />
-              </div>
-            ) : periods.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border/60 p-6 text-center">
-                <BookOpen className="h-8 w-8 mx-auto mb-2 text-muted-foreground opacity-50" />
-                <p className="font-medium text-foreground">
-                  {isSunday ? "No classes scheduled on Sunday" : "No timetable for this day"}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Set the subjects in Timetable → Day {timetableDayId}, or add an extra period.
-                </p>
-              </div>
+              <div className="py-6 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
             ) : (
-              <div className="flex gap-2 overflow-x-auto pb-1">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {periods.map((p, i) => (
                   <div
                     key={p.slotId}
                     className={cn(
-                      "shrink-0 rounded-xl border px-3 py-2 min-w-[110px]",
-                      p.isOd
-                        ? "border-warning/40 bg-warning/10"
-                        : "border-primary/25 bg-gradient-to-br from-primary/10 to-transparent"
+                      "rounded-xl border p-3",
+                      p.isOd ? "border-warning/40 bg-warning/10" : "border-primary/30 bg-background/40"
                     )}
                   >
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">P{i + 1}</p>
-                    <p className="text-sm font-semibold text-foreground truncate">{p.subject}</p>
-                    <div className="mt-1.5 flex gap-1">
-                      <button
-                        onClick={() => markColumn(p.slotId, "present")}
-                        className="flex-1 h-6 rounded-md bg-success/20 text-success text-[10px] font-semibold hover:bg-success/30"
-                      >
-                        All P
-                      </button>
-                      <button
-                        onClick={() => markColumn(p.slotId, "absent")}
-                        className="flex-1 h-6 rounded-md bg-destructive/20 text-destructive text-[10px] font-semibold hover:bg-destructive/30"
-                      >
-                        All A
-                      </button>
-                    </div>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Period {i + 1}</p>
+                    <p className={cn("text-sm font-semibold truncate", p.isOd ? "text-warning" : "text-foreground")}>
+                      {p.subject}
+                    </p>
                   </div>
                 ))}
               </div>
+            )}
+            {!loadingSlots && (daySlots || []).length === 0 && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                No timetable for {DAYS.find((d) => d.id === viewDay)?.name} — periods are saved as OD. Set subjects in Timetable.
+              </p>
             )}
           </div>
 
           {/* Stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { label: "Total", value: totalStudents, icon: Users, tone: "text-primary bg-primary/10" },
+              { label: "Total", value: totalStudents, icon: Users, tone: "text-success bg-success/10" },
               { label: "Marked", value: markedStudents, icon: UserCheck, tone: "text-success bg-success/10" },
-              {
-                label: "Pending",
-                value: totalStudents - markedStudents,
-                icon: AlertCircle,
-                tone: "text-warning bg-warning/10",
-              },
+              { label: "Pending", value: totalStudents - markedStudents, icon: AlertCircle, tone: "text-warning bg-warning/10" },
               { label: "Periods", value: periods.length, icon: Clock, tone: "text-info bg-info/10" },
             ].map((s) => (
               <div key={s.label} className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
@@ -655,133 +647,95 @@ const Attendance = () => {
             ))}
           </div>
 
-          {/* Marking list */}
+          {/* Student Attendance table */}
           <div className="bg-card border border-border rounded-2xl overflow-hidden">
             <div className="p-4 border-b border-border flex items-center justify-between gap-3">
-              <h2 className="font-semibold text-foreground">Mark Attendance</h2>
+              <h2 className="font-semibold text-foreground">Student Attendance</h2>
               <Button
                 onClick={() => saveAttendance.mutate()}
                 disabled={saveAttendance.isPending || markedStudents === 0}
-                className="gap-2 rounded-xl"
+                className="gap-2 rounded-xl bg-success text-success-foreground hover:bg-success/90"
               >
-                {saveAttendance.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Check className="h-4 w-4" />
-                )}
-                Save
+                {saveAttendance.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                Save Attendance
               </Button>
             </div>
 
-            <div className="divide-y divide-border">
-              {students?.length === 0 ? (
-                <div className="p-10 text-center text-muted-foreground">
-                  <Users className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                  <p>No students in this batch</p>
-                </div>
-              ) : (
-                <AnimatePresence>
-                  {students?.map((student, idx) => {
-                    const present = countFor(student.id, "present");
-                    const late = countFor(student.id, "late");
-                    const absent = countFor(student.id, "absent");
-                    return (
-                      <motion.div
-                        key={student.id}
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: idx * 0.025 }}
-                        className="p-3 sm:p-4 hover:bg-secondary/20 transition-colors space-y-3"
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-primary/25 to-accent/20 flex items-center justify-center text-sm font-bold text-primary">
+            {students?.length === 0 ? (
+              <div className="p-10 text-center text-muted-foreground">
+                <Users className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                <p>No students in this batch</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-secondary/40 text-muted-foreground">
+                      <th className="sticky left-0 z-10 bg-card px-3 py-3 text-left font-medium min-w-[150px]">Student</th>
+                      {periods.map((p, i) => (
+                        <th key={p.slotId} className="px-1 py-2 text-center font-medium min-w-[52px]">
+                          <span className="block">P{i + 1}</span>
+                          <span className={cn("block text-[9px] truncate max-w-[60px] mx-auto", p.isOd ? "text-warning" : "text-primary")}>
+                            {p.subject}
+                          </span>
+                        </th>
+                      ))}
+                      <th className="px-2 py-3 text-center font-medium">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {students?.map((student) => (
+                      <tr key={student.id} className="hover:bg-secondary/20 transition-colors">
+                        <td className="sticky left-0 z-10 bg-card px-3 py-3">
+                          <div className="flex items-center gap-2.5">
+                            <div className="h-9 w-9 shrink-0 rounded-full bg-success/15 flex items-center justify-center text-sm font-bold text-success">
                               {student.full_name.charAt(0).toUpperCase()}
                             </div>
                             <div className="min-w-0">
-                              <p className="font-medium text-foreground truncate">{student.full_name}</p>
-                              <p className="text-xs font-mono text-muted-foreground">{student.roll_number}</p>
+                              <p className="font-medium text-foreground truncate max-w-[120px]">{student.full_name}</p>
+                              <p className="text-[11px] font-mono text-muted-foreground">{student.roll_number}</p>
                             </div>
                           </div>
-                          <div className="flex gap-1 shrink-0">
-                            <Badge variant="outline" className="text-[10px] text-success border-success/30">
-                              {present}P
-                            </Badge>
-                            {late > 0 && (
-                              <Badge variant="outline" className="text-[10px] text-warning border-warning/30">
-                                {late}L
-                              </Badge>
-                            )}
-                            {absent > 0 && (
-                              <Badge variant="outline" className="text-[10px] text-destructive border-destructive/30">
-                                {absent}A
-                              </Badge>
-                            )}
+                        </td>
+                        {periods.map((p) => {
+                          const status = periodAttendance[student.id]?.[p.slotId] ?? null;
+                          return (
+                            <td key={p.slotId} className="px-1 py-2 text-center">
+                              <button
+                                onClick={() => toggle(student.id, p.slotId)}
+                                title={`${p.subject}: tap to cycle Present → Absent → Late`}
+                                aria-label={`${student.full_name} ${p.subject}`}
+                                className={cn(
+                                  "h-9 w-9 rounded-lg inline-flex items-center justify-center transition-all",
+                                  status === "present" && "bg-success text-success-foreground shadow-md",
+                                  status === "absent" && "bg-destructive text-destructive-foreground shadow-md",
+                                  status === "late" && "bg-warning text-warning-foreground shadow-md",
+                                  status === null && "bg-secondary hover:bg-secondary/70"
+                                )}
+                              >
+                                {status === "present" && <Check className="h-4 w-4" />}
+                                {status === "absent" && <X className="h-4 w-4" />}
+                                {status === "late" && <Clock className="h-4 w-4" />}
+                              </button>
+                            </td>
+                          );
+                        })}
+                        <td className="px-2 py-2">
+                          <div className="flex justify-center gap-1">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-success" aria-label="All present" onClick={() => markAll(student.id, "present")}>
+                              <UserCheck className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="All absent" onClick={() => markAll(student.id, "absent")}>
+                              <UserX className="h-4 w-4" />
+                            </Button>
                           </div>
-                        </div>
-
-                        {periods.length > 0 && (
-                          <>
-                            <div className="flex flex-wrap gap-2">
-                              {periods.map((p, i) => {
-                                const status = periodAttendance[student.id]?.[p.slotId] ?? null;
-                                return (
-                                  <button
-                                    key={p.slotId}
-                                    onClick={() => toggle(student.id, p.slotId)}
-                                    title={p.subject}
-                                    className={cn(
-                                      "h-12 min-w-[68px] px-2 rounded-xl flex flex-col items-center justify-center transition-all border",
-                                      status === "present" && "bg-success text-success-foreground border-transparent",
-                                      status === "absent" && "bg-destructive text-destructive-foreground border-transparent",
-                                      status === "late" && "bg-warning text-warning-foreground border-transparent",
-                                      status === null &&
-                                        "bg-secondary/60 border-border text-muted-foreground hover:border-primary/50"
-                                    )}
-                                  >
-                                    <span className="text-[9px] uppercase tracking-wider opacity-80">P{i + 1}</span>
-                                    <span className="text-[11px] font-semibold truncate max-w-[62px]">
-                                      {p.subject}
-                                    </span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-
-                            <div className="flex gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => markAll(student.id, "present")}
-                                className="flex-1 text-success border-success/30 hover:bg-success/10"
-                              >
-                                <Check className="h-3 w-3 mr-1" /> All Present
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => markAll(student.id, "absent")}
-                                className="flex-1 text-destructive border-destructive/30 hover:bg-destructive/10"
-                              >
-                                <UserX className="h-3 w-3 mr-1" /> All Absent
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => markAll(student.id, null)}
-                                className="text-muted-foreground"
-                              >
-                                <X className="h-3 w-3" />
-                              </Button>
-                            </div>
-                          </>
-                        )}
-                      </motion.div>
-                    );
-                  })}
-                </AnimatePresence>
-              )}
-            </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </motion.div>
       </div>
