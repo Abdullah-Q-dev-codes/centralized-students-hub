@@ -108,6 +108,7 @@ const Timetable = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
   const [selectedBatchName, setSelectedBatchName] = useState<string>("");
+  const { data: batchSubjects } = useBatchSubjects(selectedBatchId);
   const [activeTab, setActiveTab] = useState("timetable");
 
   // Editable time slots and days
@@ -617,17 +618,30 @@ const Timetable = () => {
                                   const subj = getSubject(day.id, slot.id);
                                   return (
                                     <TableCell key={`${day.id}-${slot.id}`} className="p-1.5">
-                                      <Input
-                                        value={subj}
-                                        onChange={(e) => handleSubjectChange(day.id, slot.id, e.target.value)}
-                                        placeholder="—"
-                                        style={{ fontSize: '16px' }}
-                                        className={`text-center h-11 rounded-xl font-medium transition-all border-2 ${
-                                          subj 
-                                            ? 'bg-gradient-to-br from-primary/10 via-accent/5 to-transparent border-primary/30 text-foreground shadow-sm hover:shadow-md hover:border-primary/50' 
-                                            : 'bg-secondary/30 border-dashed border-border/40 text-muted-foreground hover:border-primary/40'
-                                        }`}
-                                      />
+                                      <Select
+                                        value={subj || "__none"}
+                                        onValueChange={(v) => handleSubjectChange(day.id, slot.id, v === "__none" ? "" : v)}
+                                      >
+                                        <SelectTrigger
+                                          style={{ fontSize: '16px' }}
+                                          className={`justify-center h-11 min-w-[110px] rounded-xl font-medium transition-all border-2 ${
+                                            subj
+                                              ? 'bg-gradient-to-br from-primary/10 via-accent/5 to-transparent border-primary/30 text-foreground shadow-sm'
+                                              : 'bg-secondary/30 border-dashed border-border/40 text-muted-foreground'
+                                          }`}
+                                        >
+                                          <SelectValue placeholder="—" />
+                                        </SelectTrigger>
+                                        <SelectContent className="bg-popover z-50">
+                                          <SelectItem value="__none">— Free —</SelectItem>
+                                          {(batchSubjects || []).map((s) => (
+                                            <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
+                                          ))}
+                                          {subj && !(batchSubjects || []).some((s) => s.name === subj) && (
+                                            <SelectItem value={subj}>{subj}</SelectItem>
+                                          )}
+                                        </SelectContent>
+                                      </Select>
                                     </TableCell>
                                   );
                                 })}
