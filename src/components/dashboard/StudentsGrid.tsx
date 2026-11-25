@@ -40,7 +40,7 @@ export const StudentsGrid = ({ title, students, batches, isLoading }: StudentsGr
         </div>
         <h2 className="text-xl font-bold text-foreground">{title}</h2>
         {!isLoading && (
-          <span className="px-2.5 py-1 text-xs font-medium bg-primary/10 text-primary rounded-full">
+          <span className="px-2.5 py-1 text-xs font-medium bg-secondary text-muted-foreground rounded-full border border-border/70">
             {cells.length} batches · {students?.length ?? 0} students
           </span>
         )}
@@ -49,7 +49,7 @@ export const StudentsGrid = ({ title, students, batches, isLoading }: StudentsGr
       <div className="grid grid-cols-2 gap-3 sm:gap-5">
         {isLoading ? (
           Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="glass-card rounded-2xl p-5 h-[400px]">
+            <div key={i} className="glass-card rounded-xl p-4 sm:p-5 h-[400px]">
               <div className="flex items-center gap-4 mb-4">
                 <div className="h-14 w-14 rounded-2xl bg-muted shimmer" />
                 <div className="space-y-2 flex-1">

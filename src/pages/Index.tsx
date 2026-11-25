@@ -143,38 +143,15 @@ const Index = () => {
     return "Good Evening";
   };
 
-  // Random welcome line — picked ONCE per mount so it doesn't flicker
-  const [welcomeLine] = useState(() => {
-    const lines = [
-      "Ready to inspire some young minds today? ✨",
-      "Your students are lucky to have you! 🌟",
-      "Let's make today count. 🚀",
-      "Hope you're having a wonderful day! 💫",
-      "Time to shape the future! 🎓",
-      "Another great day to teach! 📚",
-      "Let's check on your students. 👋",
-      "You're doing amazing work! 💪",
-    ];
-    return lines[Math.floor(Math.random() * lines.length)];
-  });
-
   return (
     <div className="min-h-screen">
-      {/* Animated background elements */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-10 left-1/4 w-96 h-96 bg-primary/15 rounded-full blur-3xl animate-float" />
-        <div className="absolute top-1/3 right-0 w-80 h-80 bg-accent/15 rounded-full blur-3xl animate-float" style={{ animationDelay: '-3s' }} />
-        <div className="absolute bottom-1/4 left-0 w-72 h-72 bg-warning/15 rounded-full blur-3xl animate-float" style={{ animationDelay: '-6s' }} />
-        <div className="absolute bottom-0 right-1/3 w-72 h-72 bg-[hsl(var(--gold))]/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '-9s' }} />
-      </div>
-
-      <div className="relative px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
+      <div className="relative px-3 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-7">
         {/* Header Section */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="relative overflow-hidden glass-card-premium aurora-bg noise-overlay rounded-3xl p-5 sm:p-8 border border-border/40"
+          className="relative overflow-hidden glass-card-premium aurora-bg noise-overlay rounded-2xl p-5 sm:p-8 border border-border/60"
         >
           <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-primary via-[hsl(var(--gold))] to-accent" />
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
@@ -193,14 +170,14 @@ const Index = () => {
                   {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
                 </span>
               </motion.div>
-              <h1 className="text-[2.1rem] leading-tight sm:text-5xl font-bold tracking-tight">
-                <span className="gradient-text">{getGreeting()}</span>
-                <span className="text-foreground">.</span>
+              <h1 className="text-3xl leading-tight sm:text-5xl font-bold">
+                <span className="text-foreground">{getGreeting()}</span>
+                <span className="text-primary">.</span>
                 <span className="sr-only"> EduTrack Dashboard — Student Management System</span>
               </h1>
-              <p className="text-muted-foreground text-base sm:text-lg flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-[hsl(var(--gold))] shrink-0" />
-                {welcomeLine}
+              <p className="text-muted-foreground text-sm sm:text-base flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-[hsl(var(--gold))] shrink-0" />
+                Academic records and activity at a glance.
               </p>
             </div>
             
@@ -213,7 +190,7 @@ const Index = () => {
               <Button 
                 onClick={() => navigate('/add-student')} 
                 size="lg"
-                className="btn-premium w-full md:w-auto h-12 rounded-xl text-primary-foreground font-semibold shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 transition-all duration-300"
+                className="btn-premium w-full md:w-auto h-12 rounded-xl text-primary-foreground font-semibold shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/25 transition-all duration-300"
               >
                 <UserPlus className="h-5 w-5 mr-2" />
                 Add New Student
@@ -239,7 +216,7 @@ const Index = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.8 }}
-          className="glass-card-premium rounded-3xl p-4 sm:p-6 space-y-5 border border-border/40"
+          className="glass-card-premium rounded-2xl p-4 sm:p-6 space-y-5 border border-border/60"
         >
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
             <div className="space-y-1">

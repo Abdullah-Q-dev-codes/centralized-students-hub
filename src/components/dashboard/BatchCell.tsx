@@ -49,7 +49,7 @@ export const BatchCell = ({ batch, students, index }: BatchCellProps) => {
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: index * 0.08 }}
-      className={`group relative glass-card rounded-2xl overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-0.5 hover:shadow-2xl ${accent.glow}
+      className={`group relative glass-card rounded-xl overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl ${accent.glow}
         before:content-[''] before:absolute before:top-0 before:left-0 before:right-0 before:h-[3px] ${accent.border}`}
     >
       {/* Header */}
@@ -85,7 +85,7 @@ export const BatchCell = ({ batch, students, index }: BatchCellProps) => {
       </div>
 
       {/* Students list */}
-      <div className="flex-1 p-3 max-h-[320px] overflow-y-auto scrollbar-thin">
+      <div className="flex-1 p-3 max-h-[360px] overflow-y-auto scrollbar-thin">
         {students.length === 0 ? (
           <div className="h-full min-h-[160px] flex flex-col items-center justify-center text-center py-6 px-4">
             <div className="p-3 rounded-full bg-muted/40 mb-2">

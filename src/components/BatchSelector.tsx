@@ -77,11 +77,11 @@ export const BatchSelector = ({
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 border border-primary/20">
+        <div className="p-2.5 rounded-xl bg-primary/12 border border-primary/20">
           <GraduationCap className="h-5 w-5 text-primary" />
         </div>
         <div className="flex-1 min-w-0">
-          <h2 className="text-xl sm:text-2xl font-bold gradient-text-rainbow truncate">{title}</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground truncate">{title}</h2>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">{description}</p>
         </div>
         {batches && (
@@ -106,7 +106,7 @@ export const BatchSelector = ({
               whileTap={{ scale: 0.97 }}
               onClick={() => onSelectBatch(batch.id, batch.name)}
               data-readonly-safe="true"
-              className={`group relative overflow-hidden rounded-2xl aspect-square sm:aspect-[5/4] p-4 sm:p-6 text-left glass-card border border-border/40 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-2xl ${accent.glow}`}
+              className={`group relative overflow-hidden rounded-xl aspect-square sm:aspect-[5/4] p-4 sm:p-6 text-left glass-card border border-border/60 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl ${accent.glow}`}
             >
               {/* Top accent strip */}
               <div className={`absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r ${accent.border}`} />
@@ -134,7 +134,7 @@ export const BatchSelector = ({
                 </div>
 
                 <div className="space-y-1.5 sm:space-y-2 mt-3">
-                  <h3 className="text-sm sm:text-lg font-bold text-foreground truncate group-hover:gradient-text-rainbow transition-colors">
+                    <h3 className="text-sm sm:text-lg font-bold text-foreground truncate group-hover:text-primary transition-colors">
                     {batch.name}
                   </h3>
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">

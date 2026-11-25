@@ -96,16 +96,13 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     <div className="flex flex-col h-full">
       {/* Logo with enhanced design */}
       <div className={cn(
-        "flex items-center gap-4 px-5 py-6 border-b border-border/50 relative overflow-hidden",
+        "flex items-center gap-3.5 px-4 py-5 border-b border-border/60 relative overflow-hidden",
         isCollapsed && "justify-center px-3"
       )}>
-        {/* Decorative glow */}
-        <div className="absolute -top-10 -left-10 w-32 h-32 bg-primary/20 rounded-full blur-3xl" />
-        
         <motion.div 
           whileHover={{ scale: 1.05, rotate: 5 }}
           transition={{ type: "spring", stiffness: 400 }}
-          className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-primary via-primary/80 to-accent flex items-center justify-center shadow-lg shadow-primary/30"
+          className="relative w-11 h-11 rounded-xl bg-gradient-to-br from-primary via-primary/85 to-accent flex items-center justify-center shadow-lg shadow-primary/20"
         >
           <GraduationCap className="h-6 w-6 text-primary-foreground" />
           <div className="absolute -top-1 -right-1 w-3 h-3 bg-accent rounded-full animate-pulse" />
@@ -144,9 +141,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       to={item.path}
                       onClick={() => setIsMobileOpen(false)}
                       className={cn(
-                        "flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition-all duration-200 group relative overflow-hidden",
+                        "flex min-h-11 items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group relative overflow-hidden",
                         isActive(item.path)
-                          ? "bg-gradient-to-r from-primary/20 via-primary/10 to-transparent text-primary shadow-sm"
+                          ? "bg-primary/12 text-primary shadow-sm"
                           : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                         isCollapsed && "justify-center px-3"
                       )}
@@ -155,7 +152,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       {isActive(item.path) && (
                         <motion.div 
                           layoutId="activeIndicator"
-                          className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-7 bg-primary rounded-r-full"
+                          className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-primary rounded-r-full"
                         />
                       )}
                       
@@ -350,7 +347,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       <motion.aside
         animate={{ width: isCollapsed ? 72 : 280 }}
         transition={{ duration: 0.2, ease: "easeInOut" }}
-        className="hidden lg:flex flex-col border-r border-border/50 bg-card/50 backdrop-blur-xl fixed h-screen z-40"
+          className="hidden lg:flex flex-col border-r border-border/70 bg-card/80 backdrop-blur-2xl fixed h-screen z-40"
       >
         <SidebarContent />
       </motion.aside>
@@ -371,7 +368,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
               animate={{ x: 0 }}
               exit={{ x: -320 }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="lg:hidden fixed left-0 top-0 h-screen w-[88vw] max-w-[360px] border-r border-border/50 bg-card z-50 shadow-2xl shadow-primary/10"
+              className="lg:hidden fixed left-0 top-0 h-screen w-[88vw] max-w-[360px] border-r border-border/70 bg-card z-50 shadow-2xl shadow-primary/10"
             >
               <SidebarContent />
             </motion.aside>
@@ -387,13 +384,14 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         )}
       >
         {/* Mobile Header */}
-        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between h-16 px-4 border-b border-border/50 bg-card/80 backdrop-blur-xl">
+        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between h-16 px-4 border-b border-border/70 bg-card/90 backdrop-blur-xl">
           <motion.div whileTap={{ scale: 0.92 }}>
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setIsMobileOpen(!isMobileOpen)}
-              className="h-14 w-14 rounded-2xl bg-gradient-to-br from-primary/25 via-primary/15 to-accent/15 border-2 border-primary/40 shadow-xl shadow-primary/15 hover:shadow-2xl hover:shadow-primary/25 hover:from-primary/35 hover:to-accent/25 transition-all duration-300"
+              aria-label={isMobileOpen ? "Close navigation" : "Open navigation"}
+              className="h-11 w-11 rounded-xl border border-border bg-secondary/70 text-foreground shadow-none hover:bg-primary/15 hover:text-primary"
             >
               {isMobileOpen ? <X className="h-7 w-7 text-primary" /> : <Menu className="h-7 w-7 text-primary" />}
             </Button>
@@ -409,7 +407,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
 
         {/* Page Content */}
         <main
-          className={cn("flex-1", userRole === 'student' && "student-readonly")}
+          className={cn("flex-1 min-w-0", userRole === 'student' && "student-readonly")}
           onClickCapture={showStudentAccessPopup}
           onPointerDownCapture={showStudentAccessPopup}
           onFocusCapture={showStudentAccessPopup}
