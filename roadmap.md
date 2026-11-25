@@ -1,0 +1,3 @@
+- [ ] Refresh shared visual tokens and core navigation for a cohesive professional look.
+- [ ] Polish dashboard, batch selection, and attendance layouts without changing data behavior.
+- [ ] Verify desktop/mobile preview and resolve any introduced build or runtime issues.
