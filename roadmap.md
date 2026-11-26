@@ -1,3 +1,4 @@
-- [ ] Refresh shared visual tokens and core navigation for a cohesive professional look.
-- [ ] Polish dashboard, batch selection, and attendance layouts without changing data behavior.
-- [ ] Verify desktop/mobile preview and resolve any introduced build or runtime issues.
+- [x] Refresh shared colors, navigation, dashboard, and batch directory styling.
+- [x] Render accent and gradient text white while retaining color in icons and surfaces.
+- [ ] Verify the login, dashboard, and attendance layouts on mobile and desktop; review diagnostics.
+- [ ] Fix any remaining visual or runtime issues found during verification.
