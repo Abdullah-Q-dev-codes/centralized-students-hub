@@ -49,16 +49,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(session?.user ?? null);
         
         if (session?.user) {
-          // Defer role fetch to avoid blocking
+          // Keep protected pages hidden until the database role is known.
+          setLoading(true);
           setTimeout(async () => {
             const role = await fetchUserRole(session.user.id);
             setUserRole(role);
+            setLoading(false);
           }, 0);
         } else {
           setUserRole(null);
+          setLoading(false);
         }
-        
-        setLoading(false);
       }
     );
 

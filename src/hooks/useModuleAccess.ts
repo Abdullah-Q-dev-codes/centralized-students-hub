@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { canAccessModule } from "@/lib/moduleAccessPolicy";
 
 export type ModuleKey =
   | "dashboard"
@@ -29,6 +30,7 @@ export const useModuleAccess = () => {
   const location = useLocation();
   const [allowed, setAllowed] = useState<Record<string, boolean> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [accessError, setAccessError] = useState(false);
 
   useEffect(() => {
     let cancel = false;
@@ -36,15 +38,24 @@ export const useModuleAccess = () => {
     const loadAccess = async () => {
       if (isAdmin || !userRole) {
         setAllowed(null);
+        setAccessError(false);
         setIsLoading(false);
         return;
       }
       setIsLoading(true);
-      const { data } = await supabase
+      setAccessError(false);
+      const { data, error } = await supabase
         .from("module_access")
         .select("module, enabled")
         .eq("role", userRole as any);
       if (cancel) return;
+      if (error) {
+        console.error("Error fetching module permissions:", error);
+        setAllowed(Object.fromEntries(ALL_MODULES.map(({ key }) => [key, false])));
+        setAccessError(true);
+        setIsLoading(false);
+        return;
+      }
       const map: Record<string, boolean> = {};
       (data || []).forEach((r: any) => (map[r.module] = r.enabled));
       setAllowed(map);
@@ -78,11 +89,7 @@ export const useModuleAccess = () => {
     };
   }, [userRole, isAdmin, location.pathname]);
 
-  const canAccess = (m: ModuleKey) => {
-    if (isAdmin) return true;
-    if (!allowed) return true; // until loaded, don't hide
-    return allowed[m] !== false;
-  };
+  const canAccess = (m: ModuleKey) => canAccessModule(m, userRole, allowed, isAdmin);
 
-  return { canAccess, allowed, isAdmin, isLoading };
+  return { canAccess, allowed, isAdmin, isLoading, accessError };
 };

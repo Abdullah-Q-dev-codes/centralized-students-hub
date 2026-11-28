@@ -13,7 +13,7 @@ export const ModuleGuard = ({
   module: ModuleKey;
   children: ReactNode;
 }) => {
-  const { canAccess, isLoading } = useModuleAccess();
+  const { canAccess, isLoading, accessError } = useModuleAccess();
   const [showDialog, setShowDialog] = useState(true);
   const navigate = useNavigate();
 
@@ -40,7 +40,9 @@ export const ModuleGuard = ({
             </div>
             <DialogTitle className="text-2xl font-bold text-foreground">Insufficient Privileges</DialogTitle>
             <DialogDescription className="text-base text-muted-foreground leading-relaxed">
-              The administrator has denied access to the {module} module for your role.
+              {accessError
+                ? "Your access could not be verified. Please ask an administrator to check your account."
+                : `You don't have access to the ${module} module. Please ask an administrator to enable it for your account.`}
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-2xl border border-border/50 bg-secondary/40 p-4 flex items-start gap-3">
@@ -65,9 +67,9 @@ export const ModuleGuard = ({
         </div>
         <h2 className="text-2xl font-bold text-foreground mb-2">Access Denied</h2>
         <p className="text-sm text-muted-foreground">
-          The administrator has disabled access to the{" "}
-          <span className="font-semibold text-foreground capitalize">{module}</span> module
-          for your role.
+          {accessError
+            ? "Your access could not be verified. Please ask an administrator to check your account."
+            : `The ${module} module isn't enabled for your account. Please ask an administrator to enable it.`}
         </p>
       </motion.div>
     </div>
