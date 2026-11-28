@@ -1,4 +1,7 @@
 - [x] Refresh shared colors, navigation, dashboard, and batch directory styling.
 - [x] Render accent and gradient text white while retaining color in icons and surfaces.
+- [ ] Enforce the selected database read alerts through role-based module permissions while preserving the pre-login access setting.
+- [ ] Fail closed when module permissions cannot be verified and show a clear administrator contact message.
+- [ ] Verify and resolve only the fifteen selected security findings.
 - [ ] Verify the login, dashboard, and attendance layouts on mobile and desktop; review diagnostics.
 - [ ] Fix any remaining visual or runtime issues found during verification.

@@ -1,0 +1,1 @@
+- Enforce role-based module access in both route guards and database read policies so direct data requests cannot bypass disabled modules.
