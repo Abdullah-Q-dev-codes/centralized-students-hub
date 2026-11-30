@@ -1,1 +1,2 @@
 - Enforce role-based module access in both route guards and database read policies so direct data requests cannot bypass disabled modules.
+- Run Auth Management credential re-verification through a separate non-persistent client so it cannot replace the active app session.

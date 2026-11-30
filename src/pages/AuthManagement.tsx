@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { createClient } from "@supabase/supabase-js";
 import { 
   Shield, Users, UserPlus, Edit, Trash2, Fingerprint, 
   Loader2, Search, Mail, RefreshCw, Hand, Plus, Sparkles,
@@ -25,6 +26,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useTouchFingerprint, FingerprintCredential } from "@/hooks/useTouchFingerprint";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+import { verifyAdminCredentials } from "@/lib/adminCredentialVerification";
 import { TouchFingerprintRegisterDialog } from "@/components/auth/TouchFingerprintRegisterDialog";
 import { TouchFingerprintScanner } from "@/components/auth/TouchFingerprintScanner";
 import { AccessSettingsCard } from "@/components/auth/AccessSettingsCard";
@@ -106,58 +109,58 @@ const AuthManagement = () => {
     }
 
     setIsVerifyingGate(true);
+    try {
+      // Re-authenticate in an isolated, non-persistent client so the app's active
+      // session is never replaced while another administrator is being verified.
+      const verificationClient = createClient<Database>(
+        supabase.supabaseUrl,
+        supabase.supabaseKey,
+        {
+          auth: {
+            autoRefreshToken: false,
+            persistSession: false,
+            detectSessionInUrl: false,
+          },
+        },
+      );
+      const result = await verifyAdminCredentials(
+        { email: gateEmail.trim(), password: gatePassword },
+        {
+          signIn: (credentials) => verificationClient.auth.signInWithPassword(credentials),
+          getRole: async (userId) => {
+            const { data, error } = await verificationClient
+              .from("user_roles")
+              .select("role")
+              .eq("user_id", userId)
+              .maybeSingle();
+            if (error) throw error;
+            return data?.role ?? null;
+          },
+        },
+      );
 
-    // Preserve current session so we don't kick the logged-in user
-    const { data: currentSession } = await supabase.auth.getSession();
-
-    // Verify the credentials by attempting sign-in
-    const { data: signInData, error } = await supabase.auth.signInWithPassword({
-      email: gateEmail.trim(),
-      password: gatePassword,
-    });
-
-    if (error || !signInData.user) {
-      // Restore prior session if it was changed
-      if (currentSession.session) {
-        await supabase.auth.setSession({
-          access_token: currentSession.session.access_token,
-          refresh_token: currentSession.session.refresh_token,
-        });
+      if (result === "invalid-credentials") {
+        setGateError("Invalid admin ID or password. Access denied.");
+        setGatePassword("");
+        return;
       }
+      if (result === "not-admin") {
+        setGateError("These credentials are valid, but this account is not an administrator.");
+        setGatePassword("");
+        return;
+      }
+      if (result === "unavailable") {
+        setGateError("Admin access could not be verified. Check your connection and try again.");
+        return;
+      }
+
+      setIsUnlocked(true);
+      setGateEmail("");
+      setGatePassword("");
+      toast({ title: "Access Granted", description: "Welcome to Auth Management" });
+    } finally {
       setIsVerifyingGate(false);
-      setGateError("Invalid admin credentials. Access denied.");
-      setGatePassword("");
-      return;
     }
-
-    // Check the verified user has admin role
-    const { data: roleRow } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', signInData.user.id)
-      .eq('role', 'admin')
-      .maybeSingle();
-
-    // Always restore the original session (don't switch accounts)
-    if (currentSession.session && currentSession.session.access_token !== signInData.session?.access_token) {
-      await supabase.auth.setSession({
-        access_token: currentSession.session.access_token,
-        refresh_token: currentSession.session.refresh_token,
-      });
-    }
-
-    setIsVerifyingGate(false);
-
-    if (!roleRow) {
-      setGateError("This account does not have admin privileges.");
-      setGatePassword("");
-      return;
-    }
-
-    setIsUnlocked(true);
-    setGateEmail("");
-    setGatePassword("");
-    toast({ title: "Access Granted", description: "Welcome to Auth Management" });
   };
 
   const handleGateFingerprintCapture = async (touchData: TouchData[]) => {
@@ -556,48 +559,24 @@ const AuthManagement = () => {
   // Admin password gate — verify ANY admin's email + password to unlock
   if (!isUnlocked) {
     return (
-      <div className="min-h-[100dvh] w-full flex items-center justify-center p-4 bg-background relative overflow-hidden aurora-bg noise-overlay">
-        {/* Animated background orbs */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-20 -left-20 w-[420px] h-[420px] bg-primary/20 rounded-full blur-3xl animate-pulse-slow" />
-          <div className="absolute top-1/3 -right-24 w-[380px] h-[380px] bg-accent/20 rounded-full blur-3xl animate-pulse-slow" style={{ animationDelay: '1s' }} />
-          <div className="absolute -bottom-24 left-1/4 w-[460px] h-[460px] bg-[hsl(var(--warning))]/15 rounded-full blur-3xl animate-pulse-slow" style={{ animationDelay: '2s' }} />
-          <div className="absolute top-1/2 left-1/3 w-[300px] h-[300px] bg-[hsl(var(--gold))]/10 rounded-full blur-3xl animate-pulse-slow" style={{ animationDelay: '3s' }} />
-          <div
-            className="absolute inset-0 opacity-[0.025]"
-            style={{
-              backgroundImage:
-                'linear-gradient(hsl(var(--primary)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--primary)) 1px, transparent 1px)',
-              backgroundSize: '64px 64px',
-              maskImage: 'radial-gradient(ellipse at center, black 40%, transparent 75%)',
-            }}
-          />
-        </div>
+      <div className="min-h-[100dvh] w-full flex items-center justify-center p-4 bg-background relative overflow-hidden auth-space-bg">
+        <div className="relative w-full max-w-2xl">
+          <div className="absolute -inset-px rounded-[26px] auth-space-frame" />
 
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 12 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: 'easeOut' }}
-          className="relative w-full max-w-md sm:max-w-lg"
-        >
-          {/* Outer conic glow */}
-          <div className="absolute -inset-[1.5px] rounded-[26px] opacity-60 blur-[2px] conic-ring" />
-
-          <div className="relative glass-card-premium rounded-[24px] p-7 sm:p-10 shadow-2xl border border-white/10 overflow-hidden">
+          <div className="relative glass-card-premium rounded-[24px] p-6 sm:p-10 lg:p-12 shadow-2xl border border-primary/20 overflow-hidden">
             <div className="absolute top-0 left-8 right-8 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
 
             {/* Logo */}
             <div className="text-center mb-7">
               <div className="inline-flex items-center justify-center mb-4 relative">
-                <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary via-[hsl(var(--gold))] to-accent blur-xl opacity-60 animate-pulse-slow" />
-                <div className="relative p-4 rounded-2xl bg-gradient-to-br from-primary via-primary/85 to-accent shadow-2xl shadow-primary/40 animate-float">
+                <div className="relative p-4 rounded-2xl bg-gradient-to-br from-primary via-primary/85 to-accent shadow-2xl shadow-primary/40">
                   <ShieldCheck className="h-10 w-10 text-primary-foreground" />
-                  <div className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-[hsl(var(--gold))] shadow-lg shadow-[hsl(var(--gold))]/60 animate-pulse" />
+                  <div className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-[hsl(var(--gold))] shadow-lg shadow-[hsl(var(--gold))]/60" />
                 </div>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-bold gradient-text-rainbow mb-1.5 tracking-tight flex items-center justify-center gap-2">
+              <h1 className="text-3xl sm:text-4xl font-bold text-foreground mb-1.5 flex items-center justify-center gap-2">
                 Secure Access
-                <Sparkles className="h-5 w-5 text-accent animate-pulse" />
+                <Sparkles className="h-5 w-5 text-[hsl(var(--gold))]" />
               </h1>
               <p className="text-muted-foreground text-sm flex items-center justify-center gap-2">
                 <span className="h-px w-8 bg-gradient-to-r from-transparent to-primary/40" />
@@ -719,7 +698,7 @@ const AuthManagement = () => {
                 </Button>
               </form>
             ) : (
-              <div className="space-y-4 animate-fade-in">
+              <div className="space-y-4">
                 <div className="rounded-2xl border border-accent/25 bg-accent/10 px-4 py-3 text-center">
                   <p className="text-sm font-medium text-foreground">Admin biometric verification</p>
                   <p className="text-xs text-muted-foreground">Use a registered touch fingerprint for this admin ID.</p>
@@ -761,7 +740,7 @@ const AuthManagement = () => {
           <p className="text-center text-[11px] text-muted-foreground/60 mt-5 tracking-wide uppercase">
             © EduTrack · Admin Console
           </p>
-        </motion.div>
+        </div>
       </div>
     );
   }
