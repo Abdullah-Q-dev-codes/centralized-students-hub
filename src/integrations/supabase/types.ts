@@ -25,6 +25,7 @@ export type Database = {
           user_id: string
           user_name: string | null
         }
+        ComputedFields: never
         Insert: {
           action_type: string
           created_at?: string | null
@@ -53,6 +54,7 @@ export type Database = {
           students_login_enabled: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: boolean
           students_login_enabled?: boolean
@@ -75,6 +77,7 @@ export type Database = {
           student_id: string | null
           total_hours: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           date?: string
@@ -119,6 +122,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           code?: string | null
@@ -152,6 +156,7 @@ export type Database = {
           name: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -178,6 +183,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           batch_id?: string | null
           created_at?: string
@@ -224,6 +230,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           batch_id?: string | null
           created_at?: string
@@ -269,6 +276,7 @@ export type Database = {
           student_id: string
           subject_id: string
         }
+        ComputedFields: never
         Insert: {
           column_name: string
           created_at?: string | null
@@ -290,17 +298,18 @@ export type Database = {
       mark_subjects: {
         Row: {
           batch_id: string
-          column_totals: Json
-          columns: Json
+          column_totals: NonNullable<Json>
+          columns: NonNullable<Json>
           created_at: string | null
           id: string
           subject_code: string
           subject_name: string
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
-          column_totals?: Json
-          columns?: Json
+          column_totals?: NonNullable<Json>
+          columns?: NonNullable<Json>
           created_at?: string | null
           id?: string
           subject_code?: string
@@ -308,8 +317,8 @@ export type Database = {
         }
         Update: {
           batch_id?: string
-          column_totals?: Json
-          columns?: Json
+          column_totals?: NonNullable<Json>
+          columns?: NonNullable<Json>
           created_at?: string | null
           id?: string
           subject_code?: string
@@ -325,6 +334,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           enabled?: boolean
           id?: string
@@ -349,6 +359,7 @@ export type Database = {
           phone_number: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attendance?: number
           email: string
@@ -380,6 +391,7 @@ export type Database = {
           total_marks: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           arrear_from_semester_id?: string | null
           created_at?: string
@@ -452,6 +464,7 @@ export type Database = {
           subject_name: string
           total_marks_max: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           external_marks_max?: number
@@ -493,6 +506,7 @@ export type Database = {
           id: string
           semester_number: number
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           created_at?: string
@@ -537,6 +551,7 @@ export type Database = {
           updated_at: string | null
           year_of_study: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           batch_id?: string | null
@@ -602,6 +617,7 @@ export type Database = {
           subject_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           batch_id?: string | null
           created_at?: string
@@ -652,6 +668,7 @@ export type Database = {
           student_id: string | null
           subject_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -687,6 +704,7 @@ export type Database = {
           subject_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -712,6 +730,7 @@ export type Database = {
           id: string
           teacher_id: string
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           created_at?: string
@@ -743,6 +762,7 @@ export type Database = {
           test_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -785,6 +805,7 @@ export type Database = {
           subject_name: string
           test_name: string
         }
+        ComputedFields: never
         Insert: {
           batch_id?: string | null
           created_at?: string | null
@@ -820,6 +841,7 @@ export type Database = {
           slot_id: number
           subject: string
         }
+        ComputedFields: never
         Insert: {
           batch_id?: string | null
           created_at?: string | null
@@ -858,6 +880,7 @@ export type Database = {
           public_key: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credential_id: string
@@ -889,6 +912,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
