@@ -113,8 +113,8 @@ const AuthManagement = () => {
       // Re-authenticate in an isolated, non-persistent client so the app's active
       // session is never replaced while another administrator is being verified.
       const verificationClient = createClient<Database>(
-        supabase.supabaseUrl,
-        supabase.supabaseKey,
+        import.meta.env.VITE_SUPABASE_URL,
+        import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
         {
           auth: {
             autoRefreshToken: false,
