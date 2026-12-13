@@ -59,6 +59,13 @@ export default {
         success: "hsl(var(--success))",
         info: "hsl(var(--info))",
         warning: "hsl(var(--warning))",
+        "primary-glow": "hsl(var(--primary-glow))",
+        "accent-glow": "hsl(var(--accent-glow))",
+        "success-glow": "hsl(var(--success-glow))",
+        "info-glow": "hsl(var(--info-glow))",
+        "warning-glow": "hsl(var(--warning-glow))",
+        "gold-glow": "hsl(var(--gold-glow))",
+        "rose-glow": "hsl(var(--rose-glow))",
       },
       keyframes: {
         "fade-in": {
