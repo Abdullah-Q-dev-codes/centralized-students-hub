@@ -427,7 +427,7 @@ const Attendance = () => {
                     className="gap-2 border-primary/30 text-primary hover:bg-primary/10"
                     data-readonly-safe="true"
                   >
-                    <BookOpen className="h-4 w-4" />
+                    <BookOpen className="h-4 w-4 text-primary-glow" />
                     <span className="hidden sm:inline">Subject-wise</span>
                   </Button>
                 </DialogTrigger>
@@ -449,7 +449,7 @@ const Attendance = () => {
               <Dialog open={isTrackingDialogOpen} onOpenChange={setIsTrackingDialogOpen}>
                 <DialogTrigger asChild>
                   <Button variant="outline" size="sm" className="gap-2" data-readonly-safe="true">
-                    <BarChart3 className="h-4 w-4" />
+                    <BarChart3 className="h-4 w-4 text-info-glow" />
                     <span className="hidden sm:inline">Overall</span>
                   </Button>
                 </DialogTrigger>
@@ -488,7 +488,7 @@ const Attendance = () => {
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="destructive" size="sm" className="gap-2">
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4 text-destructive-glow" />
                     <span className="hidden sm:inline">Delete All</span>
                   </Button>
                 </AlertDialogTrigger>
@@ -512,7 +512,7 @@ const Attendance = () => {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-border/60 bg-card p-4">
               <h3 className="font-semibold text-foreground flex items-center gap-2 mb-3">
-                <CalendarDays className="h-4 w-4 text-success" /> Select Date
+                <CalendarDays className="h-4 w-4 text-success-glow" /> Select Date
               </h3>
               <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
                 <PopoverTrigger asChild>
@@ -540,7 +540,7 @@ const Attendance = () => {
             </div>
             <div className="rounded-2xl border border-border/60 bg-card p-4">
               <h3 className="font-semibold text-foreground flex items-center gap-2 mb-3">
-                <Clock className="h-4 w-4 text-success" /> Attendance For
+                <Clock className="h-4 w-4 text-success-glow" /> Attendance For
               </h3>
               <div className="rounded-xl bg-secondary/40 py-4 text-center">
                 <p className="text-3xl font-bold text-foreground">{format(selectedDate, "d")}</p>
@@ -553,7 +553,7 @@ const Attendance = () => {
           {/* Periods counter */}
           <div className="rounded-2xl border border-border/60 bg-card p-4">
             <h3 className="font-semibold text-foreground flex items-center gap-2 mb-3">
-              <Users className="h-4 w-4 text-success" /> Periods
+              <Users className="h-4 w-4 text-success-glow" /> Periods
             </h3>
             <div className="rounded-xl bg-secondary/40 py-4 flex items-center justify-center gap-6">
               <Button
@@ -585,7 +585,7 @@ const Attendance = () => {
           <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
               <h3 className="font-semibold text-foreground flex items-center gap-2">
-                <BookOpen className="h-4 w-4 text-primary" /> Subjects
+                <BookOpen className="h-4 w-4 text-primary-glow" /> Subjects
               </h3>
               <Select value={String(viewDay)} onValueChange={(v) => setViewDay(Number(v))}>
                 <SelectTrigger className="h-10 w-[160px] rounded-xl" style={{ fontSize: "16px" }} data-readonly-safe="true">
@@ -630,14 +630,14 @@ const Attendance = () => {
           {/* Stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { label: "Total", value: totalStudents, icon: Users, tone: "text-success bg-success/10" },
-              { label: "Marked", value: markedStudents, icon: UserCheck, tone: "text-success bg-success/10" },
-              { label: "Pending", value: totalStudents - markedStudents, icon: AlertCircle, tone: "text-warning bg-warning/10" },
-              { label: "Periods", value: periods.length, icon: Clock, tone: "text-info bg-info/10" },
+              { label: "Total", value: totalStudents, icon: Users, iconTone: "text-success-glow", tone: "bg-success/10 ring-1 ring-success-glow/25" },
+              { label: "Marked", value: markedStudents, icon: UserCheck, iconTone: "text-success-glow", tone: "bg-success/10 ring-1 ring-success-glow/25" },
+              { label: "Pending", value: totalStudents - markedStudents, icon: AlertCircle, iconTone: "text-warning-glow", tone: "bg-warning/10 ring-1 ring-warning-glow/25" },
+              { label: "Periods", value: periods.length, icon: Clock, iconTone: "text-info-glow", tone: "bg-info/10 ring-1 ring-info-glow/25" },
             ].map((s) => (
               <div key={s.label} className="bg-card border border-border rounded-xl p-4 flex items-center gap-3">
                 <div className={cn("p-2.5 rounded-lg", s.tone)}>
-                  <s.icon className="h-5 w-5" />
+                  <s.icon className={cn("h-5 w-5", s.iconTone)} />
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">{s.label}</p>
@@ -654,7 +654,7 @@ const Attendance = () => {
               <Button
                 onClick={() => saveAttendance.mutate()}
                 disabled={saveAttendance.isPending || markedStudents === 0}
-                className="gap-2 rounded-xl bg-success text-success-foreground hover:bg-success/90"
+                className="gap-2 rounded-xl bg-success-glow text-success-foreground shadow-lg shadow-success-glow/20 hover:bg-success-glow/90"
               >
                 {saveAttendance.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                 Save Attendance
@@ -723,10 +723,10 @@ const Attendance = () => {
                         <td className="px-2 py-2">
                           <div className="flex justify-center gap-1">
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-success" aria-label="All present" onClick={() => markAll(student.id, "present")}>
-                              <UserCheck className="h-4 w-4" />
+                              <UserCheck className="h-4 w-4 text-success-glow" />
                             </Button>
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="All absent" onClick={() => markAll(student.id, "absent")}>
-                              <UserX className="h-4 w-4" />
+                              <UserX className="h-4 w-4 text-destructive-glow" />
                             </Button>
                           </div>
                         </td>

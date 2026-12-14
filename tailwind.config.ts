@@ -57,6 +57,7 @@ export default {
           foreground: "hsl(var(--card-foreground))",
         },
         success: "hsl(var(--success))",
+        "destructive-glow": "hsl(var(--destructive-glow))",
         info: "hsl(var(--info))",
         warning: "hsl(var(--warning))",
         "primary-glow": "hsl(var(--primary-glow))",
